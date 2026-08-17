@@ -16,8 +16,8 @@ window.OUTLINE = {
     { id:'prob-ch1', title:'概率·第1讲 随机事件与概率', tag:'必修二 第10章', weak:true }
   ],
   preview: [
-    { id:'x1-ch1', title:'选必一 Ch1 空间向量与立体几何', tag:'预习', stub:true },
-    { id:'x1-ch2', title:'选必一 Ch2 直线和圆的方程', tag:'预习', stub:true },
-    { id:'x1-ch3', title:'选必一 Ch3 圆锥曲线的方程', tag:'预习', stub:true }
+    { id:'x1-ch1', title:'选必一 Ch1 空间向量与立体几何', tag:'选必一 第1章' },
+    { id:'x1-ch2', title:'选必一 Ch2 直线和圆的方程', tag:'选必一 第2章' },
+    { id:'x1-ch3', title:'选必一 Ch3 圆锥曲线的方程', tag:'选必一 第3章' }
   ]
 };
