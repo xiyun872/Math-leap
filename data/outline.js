@@ -19,5 +19,17 @@ window.OUTLINE = {
     { id:'x1-ch1', title:'选必一 Ch1 空间向量与立体几何', tag:'选必一 第1章' },
     { id:'x1-ch2', title:'选必一 Ch2 直线和圆的方程', tag:'选必一 第2章' },
     { id:'x1-ch3', title:'选必一 Ch3 圆锥曲线的方程', tag:'选必一 第3章' }
+  ],
+  special: [
+    { id:'sp-funcprop', title:'函数性质综合', tag:'专项 · 单调/奇偶/周期/对称', weak:true },
+    { id:'sp-explog',   title:'指数与对数函数', tag:'专项 · 比较大小/零点/变换', weak:true },
+    { id:'sp-trig',     title:'三角函数', tag:'专项 · 图像变换/性质/解三角形', weak:true },
+    { id:'sp-ineq',     title:'不等式与最值', tag:'专项 · 基本不等式/恒成立' },
+    { id:'sp-vec',      title:'平面向量', tag:'专项 · 数量积/夹角/最值' },
+    { id:'sp-complex',  title:'复数', tag:'专项 · 运算/几何意义/模' },
+    { id:'sp-solid',    title:'立体几何', tag:'专项 · 证明/空间角/外接球', weak:true },
+    { id:'sp-statprob', title:'统计与概率', tag:'专项 · 图表/古典概型/独立' },
+    { id:'sp-linecircle', title:'直线与圆', tag:'专项 · 位置关系/弦长/最值' },
+    { id:'sp-conic',    title:'圆锥曲线', tag:'专项 · 离心率/定点定值' }
   ]
 };

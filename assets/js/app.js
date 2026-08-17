@@ -16,7 +16,7 @@
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
   function findOutline(id) {
-    for (const grp of ['review', 'preview']) {
+    for (const grp of ['review', 'preview', 'special']) {
       const hit = (window.OUTLINE[grp] || []).find(x => x.id === id);
       if (hit) return { grp, ...hit };
     }
@@ -25,26 +25,30 @@
 
   // ---------- 侧边导航 ----------
   function renderSidebar(activeId) {
+    const prefix = { review: 'r', preview: 'p', special: 's' };
     const fill = (sel, grp) => {
       $(sel).innerHTML = (window.OUTLINE[grp] || []).map(o => `
-        <li><a href="#/${grp === 'review' ? 'r' : 'p'}/${o.id}"
+        <li><a href="#/${prefix[grp]}/${o.id}"
               class="${o.weak ? 'weak' : ''} ${o.stub ? 'stub' : ''} ${o.id === activeId ? 'active' : ''}">
             <span class="t">${o.title}</span><span class="tag">${o.tag}</span></a></li>`).join('');
     };
     fill('#navReview', 'review');
     fill('#navPreview', 'preview');
+    fill('#navSpecial', 'special');
   }
 
   // ---------- 首页 ----------
   function renderHome() {
     const weakCount = (window.OUTLINE.review || []).length;
+    const specialCount = (window.OUTLINE.special || []).length;
     content.innerHTML = `
       <section class="home-hero fade-in">
         <h1>把<em>函数 · 几何 · 概率</em>三块短板，<br>变成你的提分引擎。</h1>
-        <p>高一升高二 · 满分 150 当前 100+。复习区专攻弱项，预习区先发制人（高二上·选必一），随时点右下角问布布。</p>
+        <p>高一升高二 · 满分 150 当前 100+。复习区专攻弱项，预习区先发制人（高二上·选必一），专项区按主题拔高，随时点右下角问布布。</p>
         <div class="home-cards">
-          <a class="home-card" href="#/r/func-ch1"><div class="k">复</div><h3>复习区</h3><p>${weakCount} 个弱项专题：函数 / 几何 / 概率</p></a>
+          <a class="home-card" href="#/r/func-ch1"><div class="k">复</div><h3>复习区</h3><p>${weakCount} 个专题：函数 / 几何 / 概率 全面复习</p></a>
           <a class="home-card" href="#/p/x1-ch1"><div class="k">预</div><h3>预习区</h3><p>选必一三章，下学期的内容现在就吃透</p></a>
+          <a class="home-card home-card-special" href="#/s"><div class="k">专</div><h3>专项区</h3><p>${specialCount} 个主题专项：基础→拔高→压轴 横向串联</p></a>
           <a class="home-card" href="#/mistakes"><div class="k">错</div><h3>错题本</h3><p>自测错题自动收集，反复打磨</p></a>
           <a class="home-card" href="#/progress"><div class="k">进</div><h3>学习进度</h3><p>正确率与完成度一目了然</p></a>
         </div>
@@ -53,18 +57,24 @@
 
   // ---------- 概览页 ----------
   function renderOverview(grp) {
-    const title = grp === 'review' ? '复习区 · 弱项攻坚' : '预习区 · 选必一';
+    const map = {
+      review:  ['复习区 · 弱项攻坚', 'REVIEW', '复习区', '聚焦函数 / 几何 / 概率'],
+      preview: ['预习区 · 选必一', 'PREVIEW', '预习区', '下学期预习'],
+      special: ['专项区 · 拔高突破', 'SPECIAL', '专项区', '按主题横向串联 · 基础→拔高→压轴']
+    };
+    const [title, code, navLabel, pill] = map[grp] || map.review;
     const items = window.OUTLINE[grp] || [];
+    const prefix = { review: 'r', preview: 'p', special: 's' }[grp];
     content.innerHTML = `
       <div class="chapter-head fade-in">
-        <div class="eyebrow">${grp === 'review' ? 'REVIEW' : 'PREVIEW'}</div>
+        <div class="eyebrow">${code}</div>
         <h1>${title}</h1>
-        <div class="meta"><span class="pill">${items.length} 个专题</span>
-          ${grp === 'review' ? '<span class="pill weak">聚焦函数 / 几何 / 概率</span>' : '<span class="pill">下学期预习</span>'}</div>
+        <div class="meta"><span class="pill">${items.length} 个${navLabel === '专项区' ? '专项' : '专题'}</span>
+          <span class="pill">${pill}</span></div>
       </div>
       <div class="home-cards">
         ${items.map(o => `
-          <a class="home-card" href="#/${grp === 'review' ? 'r' : 'p'}/${o.id}">
+          <a class="home-card ${grp === 'special' ? 'home-card-special' : ''}" href="#/${prefix}/${o.id}">
             <div class="k">${o.stub ? '·' : '✓'}</div>
             <h3>${o.title}</h3><p>${o.tag}${o.stub ? ' · 筹备中' : ''}</p>
           </a>`).join('')}
@@ -83,7 +93,8 @@
 
   function renderSection(grp, id) {
     const meta = findOutline(id);
-    const sec = window.SECTIONS && window.SECTIONS[id];
+    const src = grp === 'special' ? window.SPECIALS : window.SECTIONS;
+    const sec = src && src[id];
     if (!meta) { content.innerHTML = '<div class="stub fade-in"><h3>未找到该章节</h3></div>'; return; }
 
     // 标记已访问
@@ -125,10 +136,13 @@
 
   function renderLecture(b) { return `<div class="lecture">${b.html}</div>`; }
 
+  const LV_CLASS = { '基础': 'lv-base', '拔高': 'lv-mid', '压轴': 'lv-hard' };
   function renderExamples(b) {
-    return b.items.map((ex, i) => `
+    return b.items.map((ex, i) => {
+      const lv = ex.level ? `<span class="lv ${LV_CLASS[ex.level] || ''}">${esc(ex.level)}</span>` : '';
+      return `
       <div class="example">
-        <div class="example-q"><span class="lab">例${i + 1}</span>${esc(ex.q)}</div>
+        <div class="example-q"><span class="lab">例${i + 1}</span>${lv}${esc(ex.q)}</div>
         <div class="example-tools">
           <button data-act="ex-toggle" data-ex="${i}">显示解析</button>
         </div>
@@ -137,7 +151,8 @@
           ${ex.steps.map(s => `<div class="step">${esc(s)}</div>`).join('')}
           <p class="ans">答案：${esc(ex.answer || '')}</p>
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }
 
   function renderPitfalls(b) {
@@ -411,8 +426,10 @@
     const [a, b] = parts;
     if (a === 'r' && b) { renderSection('review', b); setActive(b); }
     else if (a === 'p' && b) { renderSection('preview', b); setActive(b); }
+    else if (a === 's' && b) { renderSection('special', b); setActive(b); }
     else if (a === 'r') { renderOverview('review'); setActive(null); }
     else if (a === 'p') { renderOverview('preview'); setActive(null); }
+    else if (a === 's') { renderOverview('special'); setActive(null); }
     else if (a === 'mistakes') { renderMistakes(); setActive('mistakes'); }
     else if (a === 'progress') { renderProgress(); setActive('progress'); }
     else { renderHome(); setActive(null); }
@@ -426,14 +443,16 @@
     document.querySelectorAll('.topnav a').forEach(a => {
       a.classList.toggle('active', a.dataset.route === (id || '') ||
         (id && (a.dataset.route === 'review' && window.OUTLINE.review.find(o => o.id === id))) ||
-        (id && (a.dataset.route === 'preview' && window.OUTLINE.preview.find(o => o.id === id))));
+        (id && (a.dataset.route === 'preview' && window.OUTLINE.preview.find(o => o.id === id))) ||
+        (id && (a.dataset.route === 'special' && window.OUTLINE.special.find(o => o.id === id))));
     });
   }
 
   // 在渲染章节时记录当前章节，供判分使用
   const _origRender = renderSection;
   renderSection = function (grp, id) {
-    const sec = window.SECTIONS && window.SECTIONS[id];
+    const src = grp === 'special' ? window.SPECIALS : window.SECTIONS;
+    const sec = src && src[id];
     window.__CUR_ID = id;
     window.__CUR_SEC = sec || null;
     _origRender(grp, id);
