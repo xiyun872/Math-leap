@@ -1,0 +1,314 @@
+// 数学跃迁 · 主程序：路由 / 渲染 / 自测判分 / 错题本 / 进度 / 思维导图
+(function () {
+  'use strict';
+
+  // ---------- 状态 ----------
+  const LS_PROG = 'mathhub_progress';
+  const LS_MIST = 'mathhub_mistakes';
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+  const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  let progress = load(LS_PROG, {});
+  let mistakes = load(LS_MIST, []);
+
+  // ---------- 工具 ----------
+  const $ = (s, r = document) => r.querySelector(s);
+  const content = $('#content');
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+  function findOutline(id) {
+    for (const grp of ['review', 'preview']) {
+      const hit = (window.OUTLINE[grp] || []).find(x => x.id === id);
+      if (hit) return { grp, ...hit };
+    }
+    return null;
+  }
+
+  // ---------- 侧边导航 ----------
+  function renderSidebar(activeId) {
+    const fill = (sel, grp) => {
+      $(sel).innerHTML = (window.OUTLINE[grp] || []).map(o => `
+        <li><a href="#/${grp === 'review' ? 'r' : 'p'}/${o.id}"
+              class="${o.weak ? 'weak' : ''} ${o.stub ? 'stub' : ''} ${o.id === activeId ? 'active' : ''}">
+            <span class="t">${o.title}</span><span class="tag">${o.tag}</span></a></li>`).join('');
+    };
+    fill('#navReview', 'review');
+    fill('#navPreview', 'preview');
+  }
+
+  // ---------- 首页 ----------
+  function renderHome() {
+    const weakCount = (window.OUTLINE.review || []).length;
+    content.innerHTML = `
+      <section class="home-hero fade-in">
+        <h1>把<em>函数 · 几何 · 概率</em>三块短板，<br>变成你的提分引擎。</h1>
+        <p>高一升高二 · 满分 150 当前 100+。复习区专攻弱项，预习区先发制人（高二上·选必一），随时点右下角问布布。</p>
+        <div class="home-cards">
+          <a class="home-card" href="#/r/func-ch1"><div class="k">复</div><h3>复习区</h3><p>${weakCount} 个弱项专题：函数 / 几何 / 概率</p></a>
+          <a class="home-card" href="#/p/x1-ch1"><div class="k">预</div><h3>预习区</h3><p>选必一三章，下学期的内容现在就吃透</p></a>
+          <a class="home-card" href="#/mistakes"><div class="k">错</div><h3>错题本</h3><p>自测错题自动收集，反复打磨</p></a>
+          <a class="home-card" href="#/progress"><div class="k">进</div><h3>学习进度</h3><p>正确率与完成度一目了然</p></a>
+        </div>
+      </section>`;
+  }
+
+  // ---------- 概览页 ----------
+  function renderOverview(grp) {
+    const title = grp === 'review' ? '复习区 · 弱项攻坚' : '预习区 · 选必一';
+    const items = window.OUTLINE[grp] || [];
+    content.innerHTML = `
+      <div class="chapter-head fade-in">
+        <div class="eyebrow">${grp === 'review' ? 'REVIEW' : 'PREVIEW'}</div>
+        <h1>${title}</h1>
+        <div class="meta"><span class="pill">${items.length} 个专题</span>
+          ${grp === 'review' ? '<span class="pill weak">聚焦函数 / 几何 / 概率</span>' : '<span class="pill">下学期预习</span>'}</div>
+      </div>
+      <div class="home-cards">
+        ${items.map(o => `
+          <a class="home-card" href="#/${grp === 'review' ? 'r' : 'p'}/${o.id}">
+            <div class="k">${o.stub ? '·' : '✓'}</div>
+            <h3>${o.title}</h3><p>${o.tag}${o.stub ? ' · 筹备中' : ''}</p>
+          </a>`).join('')}
+      </div>`;
+  }
+
+  // ---------- 章节渲染 ----------
+  let blockIdx = 0;
+  const R_BLOCKS = [
+    { key: 'lecture',  title: '知识精讲' },
+    { key: 'examples', title: '典型例题' },
+    { key: 'pitfalls', title: '易错点总结' },
+    { key: 'mindmap',  title: '思维导图' },
+    { key: 'quiz',     title: '自测练习' }
+  ];
+
+  function renderSection(grp, id) {
+    const meta = findOutline(id);
+    const sec = window.SECTIONS && window.SECTIONS[id];
+    if (!meta) { content.innerHTML = '<div class="stub fade-in"><h3>未找到该章节</h3></div>'; return; }
+
+    // 标记已访问
+    progress[id] = progress[id] || {};
+    progress[id].visited = true; save(LS_PROG, progress);
+
+    if (!sec) { renderStub(meta); return; }
+
+    const head = `
+      <div class="chapter-head fade-in">
+        <div class="eyebrow">${sec.eyebrow || (grp === 'review' ? '复习区' : '预习区')}</div>
+        <h1>${sec.title}</h1>
+        <div class="meta">
+          ${(sec.tags || [meta.tag]).map(t => `<span class="pill ${sec.weak ? 'weak' : ''}">${t}</span>`).join('')}
+        </div>
+      </div>`;
+
+    let body = '';
+    blockIdx = 0;
+    sec.blocks.forEach(b => {
+      if (b.kind === 'lecture')  body += block(R_BLOCKS[0].title, renderLecture(b));
+      else if (b.kind === 'examples') body += block(R_BLOCKS[1].title, renderExamples(b));
+      else if (b.kind === 'pitfalls') body += block(R_BLOCKS[2].title, renderPitfalls(b));
+      else if (b.kind === 'mindmap')  body += block(R_BLOCKS[3].title, renderMindmap(b));
+      else if (b.kind === 'quiz')     body += block(R_BLOCKS[4].title, renderQuiz(b, id, sec.title));
+    });
+    content.innerHTML = head + body;
+    if (window.mermaid) {
+      try { window.mermaid.run({ nodes: [...content.querySelectorAll('.mermaid')] }); } catch (e) {}
+    }
+  }
+
+  function block(title, inner) {
+    const idx = ++blockIdx;
+    return `<div class="block fade-in"><div class="block-head"><span class="idx">${idx}</span><h2>${title}</h2></div>${inner}</div>`;
+  }
+
+  function renderLecture(b) { return `<div class="lecture">${b.html}</div>`; }
+
+  function renderExamples(b) {
+    return b.items.map((ex, i) => `
+      <div class="example">
+        <div class="example-q"><span class="lab">例${i + 1}</span>${esc(ex.q)}</div>
+        <div class="example-tools">
+          <button data-act="ex-toggle" data-ex="${i}">显示解析</button>
+        </div>
+        <div class="example-body" id="exbody-${i}">
+          <p class="hint"><b>提示：</b>${esc(ex.hint || '')}</p>
+          ${ex.steps.map(s => `<div class="step">${esc(s)}</div>`).join('')}
+          <p class="ans">答案：${esc(ex.answer || '')}</p>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderPitfalls(b) {
+    return b.items.map(p => `
+      <div class="pitfall">
+        <div class="pt">${esc(p.point)}</div>
+        <div class="why">错因：${esc(p.why || '')}</div>
+        <div class="fix">正解：${esc(p.fix || '')}</div>
+      </div>`).join('');
+  }
+
+  function renderMindmap(b) {
+    const code = (b.mermaid || '').trim();
+    return `<div class="mindmap"><div class="mermaid">${esc(code)}</div></div>`;
+  }
+
+  function renderQuiz(b, secId, secTitle) {
+    return b.items.map((q, i) => `
+      <div class="quiz" data-qi="${i}">
+        <div class="q">${i + 1}. ${esc(q.q)}</div>
+        <div class="opts">
+          ${q.options.map((o, oi) => `<div class="opt" data-oi="${oi}"><span class="mk">${'ABCD'[oi]}</span><span>${esc(o)}</span></div>`).join('')}
+        </div>
+        <div class="exp"><b>解析：</b>${esc(q.explain || '')}</div>
+      </div>`).join('') + `<div class="note" style="margin-top:14px">提交答案后自动判分并计入进度；答错会进入<strong>错题本</strong>。</div>`;
+  }
+
+  function renderStub(meta) {
+    const isReview = meta.grp === 'review';
+    const plan = isReview
+      ? ['知识精讲（概念/公式/定理）', '典型例题 3–5 道（含分步解析）', '易错点总结（红字高亮 + 错因）', '思维导图（Mermaid 可折叠）', '自测练习（即时判分）']
+      : ['概念引入（生活 / 历史情境）', '核心定义与公式', '基础练习（由浅入深，带提示与答案）'];
+    content.innerHTML = `
+      <div class="chapter-head fade-in">
+        <div class="eyebrow">${isReview ? 'REVIEW' : 'PREVIEW'}</div>
+        <h1>${meta.title}</h1>
+        <div class="meta"><span class="pill">${meta.tag}</span>${meta.weak ? '<span class="pill weak">弱项</span>' : ''}</div>
+      </div>
+      <div class="stub fade-in">
+        <h3>内容筹备中</h3>
+        <p>这一讲的标准结构已规划如下，正按"质量优先"逐步填充：</p>
+        <ul class="plan">${plan.map(p => `<li>${p}</li>`).join('')}</ul>
+      </div>`;
+  }
+
+  // ---------- 错题本 / 进度 ----------
+  function renderMistakes() {
+    const html = mistakes.length ? mistakes.map((m, i) => `
+      <div class="mistake-item">
+        <div class="src">${esc(m.secTitle || '')} · ${new Date(m.ts).toLocaleString('zh-CN')}</div>
+        <div class="q">${esc(m.q)}</div>
+        <div class="note"><b>正解：</b>${esc(m.ans || '')}</div>
+        <button class="btn-soft" style="margin-top:8px;width:auto;padding:5px 12px" data-act="del-mistake" data-i="${i}">删除</button>
+      </div>`).join('')
+      : '<div class="empty">还没有错题。做完自测练习，答错的会自动出现在这里。</div>';
+    openModal('错题本（' + mistakes.length + '）', html);
+  }
+
+  function renderProgress() {
+    const ids = Object.keys(progress).filter(k => progress[k].visited);
+    let totalQ = 0, totalC = 0;
+    const rows = ids.map(id => {
+      const p = progress[id];
+      const t = (p.quizTotal || 0), c = (p.quizCorrect || 0);
+      totalQ += t; totalC += c;
+      const pct = t ? Math.round(c / t * 100) : 0;
+      const meta = findOutline(id);
+      return `<div class="progress-row"><span>${meta ? meta.title : id}</span>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <span>${t ? c + '/' + t + ' (' + pct + '%)' : '未自测'}</span></div>`;
+    }).join('');
+    const overall = totalQ ? Math.round(totalC / totalQ * 100) : 0;
+    const html = `
+      <div class="progress-row" style="font-weight:600"><span>总体正确率</span><div class="bar"><i style="width:${overall}%"></i></div><span>${totalQ ? totalC + '/' + totalQ + ' (' + overall + '%)' : '—'}</span></div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
+      ${rows || '<div class="empty">还没有学习记录，去刷几道题吧。</div>'}
+      <div class="note" style="margin-top:16px">进度仅保存在本机浏览器（localStorage），换设备需手动迁移，不会上传。</div>`;
+    openModal('学习进度', html);
+  }
+
+  // ---------- 浮层 ----------
+  const mask = $('#modalMask');
+  function openModal(title, body) {
+    $('#modalTitle').textContent = title;
+    $('#modalBody').innerHTML = body;
+    mask.classList.add('open'); mask.setAttribute('aria-hidden', 'false');
+  }
+  function closeModal() { mask.classList.remove('open'); mask.setAttribute('aria-hidden', 'true'); }
+  $('#modalClose').addEventListener('click', closeModal);
+  mask.addEventListener('click', e => { if (e.target === mask) closeModal(); });
+
+  // ---------- 交互（事件委托） ----------
+  content.addEventListener('click', e => {
+    const t = e.target.closest('[data-act]');
+    if (!t) return;
+    const act = t.dataset.act;
+    if (act === 'ex-toggle') {
+      const body = $('#exbody-' + t.dataset.ex);
+      const open = body.classList.toggle('open');
+      t.textContent = open ? '收起解析' : '显示解析';
+    } else if (act === 'del-mistake') {
+      mistakes.splice(+t.dataset.i, 1); save(LS_MIST, mistakes); renderMistakes();
+    }
+  });
+
+  // 自测判分（委托，锁定后不再计分）
+  content.addEventListener('click', e => {
+    const opt = e.target.closest('.opt');
+    if (!opt) return;
+    const quiz = opt.closest('.quiz');
+    if (quiz.dataset.done) return;
+    const qi = +quiz.dataset.qi;
+    const oi = +opt.dataset.oi;
+    const sec = window.__CUR_SEC;
+    if (!sec) return;
+    const q = sec.blocks.find(b => b.kind === 'quiz').items[qi];
+    const correct = oi === q.answer;
+    opt.classList.add('sel', correct ? 'correct' : 'wrong');
+    quiz.dataset.done = '1';
+    quiz.querySelector('.exp').classList.add('open');
+    // 记录进度
+    const pid = window.__CUR_ID;
+    progress[pid] = progress[pid] || {};
+    progress[pid].quizTotal = (progress[pid].quizTotal || 0) + 1;
+    progress[pid].quizCorrect = (progress[pid].quizCorrect || 0) + (correct ? 1 : 0);
+    save(LS_PROG, progress);
+    if (!correct) {
+      mistakes.push({ secId: pid, secTitle: sec.title, q: q.q, ans: q.explain, ts: Date.now() });
+      save(LS_MIST, mistakes);
+    }
+  });
+
+  // ---------- 路由 ----------
+  function router() {
+    const hash = location.hash.replace(/^#\/?/, '');
+    const parts = hash.split('/').filter(Boolean);
+    if (!parts.length) { renderHome(); setActive(null); return; }
+    const [a, b] = parts;
+    if (a === 'r' && b) { renderSection('review', b); setActive(b); }
+    else if (a === 'p' && b) { renderSection('preview', b); setActive(b); }
+    else if (a === 'r') { renderOverview('review'); setActive(null); }
+    else if (a === 'p') { renderOverview('preview'); setActive(null); }
+    else if (a === 'mistakes') { renderMistakes(); setActive('mistakes'); }
+    else if (a === 'progress') { renderProgress(); setActive('progress'); }
+    else { renderHome(); setActive(null); }
+    window.scrollTo(0, 0);
+    // 移动端点击后收起侧栏
+    $('#sidebar').classList.remove('open');
+  }
+
+  function setActive(id) {
+    renderSidebar(id);
+    document.querySelectorAll('.topnav a').forEach(a => {
+      a.classList.toggle('active', a.dataset.route === (id || '') ||
+        (id && (a.dataset.route === 'review' && window.OUTLINE.review.find(o => o.id === id))) ||
+        (id && (a.dataset.route === 'preview' && window.OUTLINE.preview.find(o => o.id === id))));
+    });
+  }
+
+  // 在渲染章节时记录当前章节，供判分使用
+  const _origRender = renderSection;
+  renderSection = function (grp, id) {
+    const sec = window.SECTIONS && window.SECTIONS[id];
+    window.__CUR_ID = id;
+    window.__CUR_SEC = sec || null;
+    _origRender(grp, id);
+  };
+
+  // ---------- 移动端侧栏 ----------
+  $('#menuToggle').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+
+  // ---------- 启动 ----------
+  if (window.mermaid) window.mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'loose' });
+  window.addEventListener('hashchange', router);
+  router();
+})();

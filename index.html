@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学跃迁 · 复习与预习站</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js" charset="UTF-8"></script>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <button class="menu-toggle" id="menuToggle" aria-label="目录">☰</button>
+    <a class="brand" href="#/home">
+      <span class="brand-mark">∑</span>
+      <span class="brand-text">数学跃迁<i>·复习与预习站</i></span>
+    </a>
+    <nav class="topnav">
+      <a href="#/home" data-route="home">首页</a>
+      <a href="#/r" data-route="review">复习区</a>
+      <a href="#/p" data-route="preview">预习区</a>
+      <a href="#/mistakes" data-route="mistakes">错题本</a>
+      <a href="#/progress" data-route="progress">进度</a>
+    </nav>
+    <button class="agent-fab" id="agentFab" title="问布布 / FAQ">？</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-group">
+        <h4>复习区 · 弱项攻坚</h4>
+        <ul id="navReview"></ul>
+      </div>
+      <div class="side-group">
+        <h4>预习区 · 选必一</h4>
+        <ul id="navPreview"></ul>
+      </div>
+    </aside>
+
+    <main class="content" id="content">
+      <!-- 渲染区 -->
+    </main>
+  </div>
+</div>
+
+<!-- 问答 Agent 浮层 -->
+<div class="agent-panel" id="agentPanel" aria-hidden="true">
+  <div class="agent-head">
+    <span>问答台</span>
+    <button id="agentClose">×</button>
+  </div>
+  <div class="agent-body">
+    <p class="agent-hint">站内 FAQ 即时检索；兜不住的，点"去问布布"复制问题来问我。</p>
+    <input type="search" id="agentSearch" placeholder="搜关键词：函数 / 奇偶 / 定义域…">
+    <div id="agentResults" class="agent-results"></div>
+  </div>
+  <div class="agent-foot">
+    <button id="askBubu" class="btn-soft">去问布布（站外深度答疑）</button>
+  </div>
+</div>
+
+<!-- 通用浮层 -->
+<div class="modal-mask" id="modalMask" aria-hidden="true">
+  <div class="modal" id="modal">
+    <div class="modal-head"><span id="modalTitle"></span><button id="modalClose">×</button></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script src="data/outline.js"></script>
+<script src="data/faq.js"></script>
+<script src="data/sections/func-ch1.js"></script>
+<script src="assets/js/agent.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
