@@ -16,7 +16,7 @@
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
   function findOutline(id) {
-    for (const grp of ['review', 'preview', 'special']) {
+    for (const grp of ['review', 'preview', 'special', 'viz']) {
       const hit = (window.OUTLINE[grp] || []).find(x => x.id === id);
       if (hit) return { grp, ...hit };
     }
@@ -25,7 +25,7 @@
 
   // ---------- 侧边导航 ----------
   function renderSidebar(activeId) {
-    const prefix = { review: 'r', preview: 'p', special: 's' };
+    const prefix = { review: 'r', preview: 'p', special: 's', viz: 'v' };
     const fill = (sel, grp) => {
       $(sel).innerHTML = (window.OUTLINE[grp] || []).map(o => `
         <li><a href="#/${prefix[grp]}/${o.id}"
@@ -35,20 +35,23 @@
     fill('#navReview', 'review');
     fill('#navPreview', 'preview');
     fill('#navSpecial', 'special');
+    fill('#navViz', 'viz');
   }
 
   // ---------- 首页 ----------
   function renderHome() {
     const weakCount = (window.OUTLINE.review || []).length;
     const specialCount = (window.OUTLINE.special || []).length;
+    const vizCount = (window.OUTLINE.viz || []).length;
     content.innerHTML = `
       <section class="home-hero fade-in">
         <h1>把<em>函数 · 几何 · 概率</em>三块短板，<br>变成你的提分引擎。</h1>
-        <p>高一升高二 · 满分 150 当前 100+。复习区专攻弱项，预习区先发制人（高二上·选必一），专项区按主题拔高，随时点右下角问布布。</p>
+        <p>高一升高二 · 满分 150 当前 100+。复习区专攻弱项，预习区先发制人（高二上·选必一），专项区按主题拔高，可视化把抽象变直观，随时点右下角问布布。</p>
         <div class="home-cards">
           <a class="home-card" href="#/r/func-ch1"><div class="k">复</div><h3>复习区</h3><p>${weakCount} 个专题：函数 / 几何 / 概率 全面复习</p></a>
           <a class="home-card" href="#/p/x1-ch1"><div class="k">预</div><h3>预习区</h3><p>选必一三章，下学期的内容现在就吃透</p></a>
           <a class="home-card home-card-special" href="#/s"><div class="k">专</div><h3>专项区</h3><p>${specialCount} 个主题专项：基础→拔高→压轴 横向串联</p></a>
+          <a class="home-card home-card-viz" href="#/v"><div class="k">视</div><h3>可视化</h3><p>${vizCount} 个动态演示：单位圆 / 二次函数 / 圆锥曲线</p></a>
           <a class="home-card" href="#/mistakes"><div class="k">错</div><h3>错题本</h3><p>自测错题自动收集，反复打磨</p></a>
           <a class="home-card" href="#/progress"><div class="k">进</div><h3>学习进度</h3><p>正确率与完成度一目了然</p></a>
         </div>
@@ -60,7 +63,8 @@
     const map = {
       review:  ['复习区 · 弱项攻坚', 'REVIEW', '复习区', '聚焦函数 / 几何 / 概率'],
       preview: ['预习区 · 选必一', 'PREVIEW', '预习区', '下学期预习'],
-      special: ['专项区 · 拔高突破', 'SPECIAL', '专项区', '按主题横向串联 · 基础→拔高→压轴']
+      special: ['专项区 · 拔高突破', 'SPECIAL', '专项区', '按主题横向串联 · 基础→拔高→压轴'],
+      viz:     ['可视化 · 动态演示', 'VISUAL', '可视化', '把抽象变直观 · 拖动即懂']
     };
     const [title, code, navLabel, pill] = map[grp] || map.review;
     const items = window.OUTLINE[grp] || [];
@@ -93,7 +97,7 @@
 
   function renderSection(grp, id) {
     const meta = findOutline(id);
-    const src = grp === 'special' ? window.SPECIALS : window.SECTIONS;
+    const src = grp === 'special' ? window.SPECIALS : grp === 'viz' ? window.VIZ : window.SECTIONS;
     const sec = src && src[id];
     if (!meta) { content.innerHTML = '<div class="stub fade-in"><h3>未找到该章节</h3></div>'; return; }
 
@@ -105,7 +109,7 @@
 
     const head = `
       <div class="chapter-head fade-in">
-        <div class="eyebrow">${sec.eyebrow || (grp === 'review' ? '复习区' : '预习区')}</div>
+        <div class="eyebrow">${sec.eyebrow || (grp === 'review' ? '复习区' : grp === 'preview' ? '预习区' : grp === 'viz' ? '可视化' : '专项区')}</div>
         <h1>${sec.title}</h1>
         <div class="meta">
           ${(sec.tags || [meta.tag]).map(t => `<span class="pill ${sec.weak ? 'weak' : ''}">${t}</span>`).join('')}
@@ -120,6 +124,7 @@
       else if (b.kind === 'pitfalls') body += block(R_BLOCKS[2].title, renderPitfalls(b));
       else if (b.kind === 'mindmap')  body += block(R_BLOCKS[3].title, renderMindmap(b));
       else if (b.kind === 'quiz')     body += block(R_BLOCKS[4].title, renderQuiz(b, id, sec.title));
+      else if (b.kind === 'viz')      body += block(b.title || '动态演示', renderViz(b));
     });
     content.innerHTML = head + body;
     activeTreeRoots.forEach(({ id, tree }) => {
@@ -127,6 +132,18 @@
       if (el) TreeMindmap.render(el, tree);
     });
     activeTreeRoots = [];
+    content.querySelectorAll('.viz-widget').forEach(el => {
+      const w = el.dataset.widget;
+      if (window.VizWidgets && window.VizWidgets[w]) {
+        try { window.VizWidgets[w](el); }
+        catch (e) { el.innerHTML = '<div class="note">可视化组件加载失败：' + esc(e.message) + '</div>'; }
+      }
+    });
+  }
+
+  function renderViz(b) {
+    return `<div class="viz-widget" data-widget="${esc(b.widget || '')}"></div>` +
+      (b.caption ? `<p class="viz-caption">${esc(b.caption)}</p>` : '');
   }
 
   function block(title, inner) {
@@ -427,9 +444,11 @@
     if (a === 'r' && b) { renderSection('review', b); setActive(b); }
     else if (a === 'p' && b) { renderSection('preview', b); setActive(b); }
     else if (a === 's' && b) { renderSection('special', b); setActive(b); }
+    else if (a === 'v' && b) { renderSection('viz', b); setActive(b); }
     else if (a === 'r') { renderOverview('review'); setActive(null); }
     else if (a === 'p') { renderOverview('preview'); setActive(null); }
     else if (a === 's') { renderOverview('special'); setActive(null); }
+    else if (a === 'v') { renderOverview('viz'); setActive(null); }
     else if (a === 'mistakes') { renderMistakes(); setActive('mistakes'); }
     else if (a === 'progress') { renderProgress(); setActive('progress'); }
     else { renderHome(); setActive(null); }
@@ -444,14 +463,15 @@
       a.classList.toggle('active', a.dataset.route === (id || '') ||
         (id && (a.dataset.route === 'review' && window.OUTLINE.review.find(o => o.id === id))) ||
         (id && (a.dataset.route === 'preview' && window.OUTLINE.preview.find(o => o.id === id))) ||
-        (id && (a.dataset.route === 'special' && window.OUTLINE.special.find(o => o.id === id))));
+        (id && (a.dataset.route === 'special' && window.OUTLINE.special.find(o => o.id === id))) ||
+        (id && (a.dataset.route === 'viz' && window.OUTLINE.viz.find(o => o.id === id))));
     });
   }
 
   // 在渲染章节时记录当前章节，供判分使用
   const _origRender = renderSection;
   renderSection = function (grp, id) {
-    const src = grp === 'special' ? window.SPECIALS : window.SECTIONS;
+    const src = grp === 'special' ? window.SPECIALS : grp === 'viz' ? window.VIZ : window.SECTIONS;
     const sec = src && src[id];
     window.__CUR_ID = id;
     window.__CUR_SEC = sec || null;

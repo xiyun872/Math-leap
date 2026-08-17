@@ -31,5 +31,10 @@ window.OUTLINE = {
     { id:'sp-statprob', title:'统计与概率', tag:'专项 · 图表/古典概型/独立' },
     { id:'sp-linecircle', title:'直线与圆', tag:'专项 · 位置关系/弦长/最值' },
     { id:'sp-conic',    title:'圆锥曲线', tag:'专项 · 离心率/定点定值' }
+  ],
+  viz: [
+    { id:'viz-unit-circle', title:'单位圆与三角函数', tag:'可视化 · 单位圆生成正弦' },
+    { id:'viz-quadratic',  title:'二次函数图象变换', tag:'可视化 · a/b/c 滑块' },
+    { id:'viz-conic',      title:'圆锥曲线定义动画', tag:'可视化 · 定义生成轨迹' }
   ]
 };
