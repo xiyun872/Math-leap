@@ -111,24 +111,37 @@ window.SECTIONS['func-ch1'] = {
       }
     ]},
 
-    { kind: 'mindmap', mermaid: `
-mindmap
-  root((函数概念与性质))
-    函数概念
-      定义 非空数集唯一对应
-      三要素 定义域对应法则值域
-      表示法 解析列表图象
-      分段函数
-    单调性
-      增与减定义
-      单调区间
-      最大最小值
-      定义法证明
-    奇偶性
-      前提 定义域对称
-      奇函数 原点对称
-      偶函数 y轴对称
-` },
+    { kind: 'mindmap', tree: {
+      label: '函数概念与性质',
+      children: [
+        {
+          label: '函数概念',
+          children: [
+            { label: '定义：非空数集唯一对应' },
+            { label: '三要素：定义域·对应法则·值域' },
+            { label: '表示法：解析·列表·图象' },
+            { label: '分段函数' }
+          ]
+        },
+        {
+          label: '单调性',
+          children: [
+            { label: '增与减定义' },
+            { label: '单调区间' },
+            { label: '最大最小值' },
+            { label: '定义法证明' }
+          ]
+        },
+        {
+          label: '奇偶性',
+          children: [
+            { label: '前提：定义域对称' },
+            { label: '奇函数：原点对称' },
+            { label: '偶函数：y轴对称' }
+          ]
+        }
+      ]
+    }},
 
     { kind: 'quiz', items: [
       {

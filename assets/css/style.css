@@ -155,9 +155,19 @@ body{
 .pitfall .why{color:var(--muted);font-size:14px;margin-top:6px}
 .pitfall .fix{color:#dcdce6;font-size:14px;margin-top:4px}
 
-/* 思维导图 */
+/* 思维导图（规整横向树） */
 .mindmap{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;overflow-x:auto}
-.mermaid{display:flex;justify-content:center}
+.tree-wrap{display:flex;justify-content:flex-start;min-height:120px}
+.tree-svg{display:block}
+.tree-link{fill:none;stroke:var(--faint);stroke-width:1.5;stroke-linecap:round}
+.tree-node{transition:opacity .18s}
+.tree-rect{fill:var(--surface-2);stroke:var(--border);stroke-width:1.2;transition:all .18s}
+.tree-node:hover .tree-rect{stroke:var(--accent);fill:#262630}
+.tree-root .tree-rect{fill:rgba(232,163,61,.12);stroke:var(--accent);stroke-width:1.5}
+.tree-text{fill:var(--text);font-size:13px;font-family:var(--sans);pointer-events:none}
+.tree-toggle{fill:var(--bg);stroke:var(--faint);stroke-width:1}
+.tree-toggle-text{fill:var(--faint);font-size:10px;font-family:var(--mono);pointer-events:none}
+.tree-node.has-children .tree-text{font-weight:600}
 
 /* 练习 */
 .quiz{border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin:14px 0;background:var(--surface)}

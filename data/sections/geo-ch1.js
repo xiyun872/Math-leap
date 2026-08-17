@@ -143,29 +143,56 @@ window.SECTIONS['geo-ch1'] = {
       }
     ]},
 
-    { kind: 'mindmap', mermaid: `
-mindmap
-  root((立体几何初步))
-    基本图形
-      多面体 棱柱棱锥棱台
-      旋转体 圆柱圆锥圆台球
-    表面积体积
-      圆柱 圆台
-      圆锥 球
-      柱锥台公式
-    位置关系
-      平行 相交 异面
-    平行判定性质
-      线面平行
-      面面平行
-    垂直判定性质
-      线面垂直
-      面面垂直
-    空间角
-      异面直线角
-      线面角
-      二面角
-` },
+    { kind: 'mindmap', tree: {
+      label: '立体几何初步',
+      children: [
+        {
+          label: '基本图形',
+          children: [
+            { label: '多面体：棱柱·棱锥·棱台' },
+            { label: '旋转体：圆柱·圆锥·圆台·球' }
+          ]
+        },
+        {
+          label: '表面积与体积',
+          children: [
+            { label: '圆柱·圆锥·圆台' },
+            { label: '球' },
+            { label: '柱·锥·台通用公式' }
+          ]
+        },
+        {
+          label: '位置关系',
+          children: [
+            { label: '平行' },
+            { label: '相交' },
+            { label: '异面' }
+          ]
+        },
+        {
+          label: '平行：判定与性质',
+          children: [
+            { label: '线面平行' },
+            { label: '面面平行' }
+          ]
+        },
+        {
+          label: '垂直：判定与性质',
+          children: [
+            { label: '线面垂直' },
+            { label: '面面垂直' }
+          ]
+        },
+        {
+          label: '空间角',
+          children: [
+            { label: '异面直线所成角' },
+            { label: '线面角' },
+            { label: '二面角' }
+          ]
+        }
+      ]
+    }},
 
     { kind: 'quiz', items: [
       {

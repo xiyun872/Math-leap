@@ -134,34 +134,63 @@ window.SECTIONS['func-ch2'] = {
       }
     ]},
 
-    { kind: 'mindmap', mermaid: `
-mindmap
-  root((指数·对数·幂函数))
-    指数幂
-      根式 n奇偶
-      分数指数幂
-      运算性质
-    指数函数
-      定义域值域
-      单调性 分类a
-      恒过(0,1)
-    对数
-      定义 真数大0
-      运算 乘除幂
-      换底公式
-    对数函数
-      定义域(0,无穷)
-      单调性
-      恒过(1,0)
-    反函数
-      指数对数互反
-      y=x对称
-    幂函数
-      形式 y=x^a
-      过(1,1)
-    增长差异
-      指数大幂大对数
-` },
+    { kind: 'mindmap', tree: {
+      label: '指数·对数·幂函数',
+      children: [
+        {
+          label: '指数幂',
+          children: [
+            { label: '根式：注意n奇偶' },
+            { label: '分数指数幂' },
+            { label: '运算性质' }
+          ]
+        },
+        {
+          label: '指数函数',
+          children: [
+            { label: '定义域R，值域(0,+∞)' },
+            { label: '单调性：按a分类' },
+            { label: '恒过定点(0,1)' }
+          ]
+        },
+        {
+          label: '对数',
+          children: [
+            { label: '定义：真数必须>0' },
+            { label: '运算：乘除幂' },
+            { label: '换底公式' }
+          ]
+        },
+        {
+          label: '对数函数',
+          children: [
+            { label: '定义域(0,+∞)' },
+            { label: '单调性' },
+            { label: '恒过定点(1,0)' }
+          ]
+        },
+        {
+          label: '反函数',
+          children: [
+            { label: '指数与对数互为反函数' },
+            { label: '图象关于y=x对称' }
+          ]
+        },
+        {
+          label: '幂函数',
+          children: [
+            { label: '形式：y=x^a（系数为1）' },
+            { label: '恒过定点(1,1)' }
+          ]
+        },
+        {
+          label: '增长差异',
+          children: [
+            { label: 'x充分大：指数>幂>对数' }
+          ]
+        }
+      ]
+    }},
 
     { kind: 'quiz', items: [
       {

@@ -111,9 +111,11 @@
       else if (b.kind === 'quiz')     body += block(R_BLOCKS[4].title, renderQuiz(b, id, sec.title));
     });
     content.innerHTML = head + body;
-    if (window.mermaid) {
-      try { window.mermaid.run({ nodes: [...content.querySelectorAll('.mermaid')] }); } catch (e) {}
-    }
+    activeTreeRoots.forEach(({ id, tree }) => {
+      const el = document.getElementById(id);
+      if (el) TreeMindmap.render(el, tree);
+    });
+    activeTreeRoots = [];
   }
 
   function block(title, inner) {
@@ -147,9 +149,142 @@
       </div>`).join('');
   }
 
+  // ---------- 规整横向树状思维导图 ----------
+  const TreeMindmap = (function () {
+    const NODE_H = 34;
+    const GAP_X = 52;
+    const GAP_Y = 14;
+    let treeId = 0;
+
+    function textWidth(t) {
+      let w = 0;
+      for (const ch of String(t || '')) w += (ch.charCodeAt(0) > 127 ? 14.5 : 8.5);
+      return Math.max(74, w + 30);
+    }
+
+    function measure(node, depth) {
+      node._w = textWidth(node.label);
+      const hasChildren = node.children && node.children.length;
+      if (node._expanded === undefined) node._expanded = depth < 2; // 默认展开前两层
+      if (!hasChildren || node._expanded === false) {
+        node._boxH = NODE_H + GAP_Y;
+        return;
+      }
+      let th = 0;
+      node.children.forEach(c => measure(c, depth + 1));
+      node.children.forEach(c => th += c._boxH);
+      node._boxH = Math.max(NODE_H + GAP_Y, th);
+    }
+
+    function assign(node, x, y, boxH) {
+      node._x = x;
+      node._y = y + boxH / 2 - NODE_H / 2;
+      if (!node.children || node.children.length === 0 || node._expanded === false) return;
+      let cy = y;
+      node.children.forEach(c => {
+        assign(c, x + node._w + GAP_X, cy, c._boxH);
+        cy += c._boxH;
+      });
+    }
+
+    function render(container, root) {
+      container.innerHTML = '';
+      measure(root, 0);
+      assign(root, 0, 0, root._boxH);
+
+      const all = [];
+      function collect(n) {
+        all.push(n);
+        if (n.children && n._expanded !== false) n.children.forEach(collect);
+      }
+      collect(root);
+
+      const maxX = Math.max(12, ...all.map(n => n._x + n._w));
+      const maxY = Math.max(12, ...all.map(n => n._y + NODE_H));
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'tree-svg');
+      svg.setAttribute('width', maxX + 24);
+      svg.setAttribute('height', maxY + 24);
+      svg.setAttribute('viewBox', `-6 -6 ${maxX + 12} ${maxY + 12}`);
+      svg.style.minWidth = (maxX + 24) + 'px';
+
+      // 连线
+      all.forEach(n => {
+        if (n.children && n._expanded !== false) {
+          n.children.forEach(c => {
+            const path = document.createElementNS(svgNS, 'path');
+            const x1 = n._x + n._w, y1 = n._y + NODE_H / 2;
+            const x2 = c._x, y2 = c._y + NODE_H / 2;
+            const cx1 = x1 + GAP_X * 0.45, cx2 = x2 - GAP_X * 0.45;
+            path.setAttribute('d', `M${x1},${y1} C${cx1},${y1} ${cx2},${y2} ${x2},${y2}`);
+            path.setAttribute('class', 'tree-link');
+            svg.appendChild(path);
+          });
+        }
+      });
+
+      // 节点
+      all.forEach(n => {
+        const g = document.createElementNS(svgNS, 'g');
+        g.setAttribute('class', 'tree-node' + (n.children ? ' has-children' : ''));
+        g.style.cursor = n.children ? 'pointer' : 'default';
+        g.addEventListener('click', () => {
+          if (!n.children) return;
+          n._expanded = !n._expanded;
+          render(container, root);
+        });
+
+        const rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('x', n._x);
+        rect.setAttribute('y', n._y);
+        rect.setAttribute('width', n._w);
+        rect.setAttribute('height', NODE_H);
+        rect.setAttribute('rx', 8);
+        rect.setAttribute('class', 'tree-rect' + (n === root ? ' tree-root' : ''));
+
+        const text = document.createElementNS(svgNS, 'text');
+        text.setAttribute('x', n._x + n._w / 2);
+        text.setAttribute('y', n._y + NODE_H / 2 + 4.5);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('class', 'tree-text');
+        text.textContent = n.label;
+
+        g.appendChild(rect);
+        g.appendChild(text);
+
+        if (n.children) {
+          const cx = n._x + n._w - 10, cy = n._y + 10, r = 5.5;
+          const circle = document.createElementNS(svgNS, 'circle');
+          circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', r);
+          circle.setAttribute('class', 'tree-toggle');
+          const mark = document.createElementNS(svgNS, 'text');
+          mark.setAttribute('x', cx); mark.setAttribute('y', cy + 3);
+          mark.setAttribute('text-anchor', 'middle');
+          mark.setAttribute('class', 'tree-toggle-text');
+          mark.textContent = n._expanded === false ? '+' : '−';
+          g.appendChild(circle); g.appendChild(mark);
+        }
+
+        svg.appendChild(g);
+      });
+
+      container.appendChild(svg);
+    }
+
+    return {
+      nextId() { return 'tree-' + (++treeId); },
+      render
+    };
+  })();
+
+  let activeTreeRoots = [];
   function renderMindmap(b) {
-    const code = (b.mermaid || '').trim();
-    return `<div class="mindmap"><div class="mermaid">${esc(code)}</div></div>`;
+    const tree = b.tree;
+    if (!tree) return '<div class="mindmap">（暂无思维导图）</div>';
+    const id = TreeMindmap.nextId();
+    activeTreeRoots.push({ id, tree: JSON.parse(JSON.stringify(tree)) });
+    return `<div class="mindmap"><div class="tree-wrap" id="${id}"></div></div>`;
   }
 
   function renderQuiz(b, secId, secTitle) {

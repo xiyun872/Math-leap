@@ -135,30 +135,51 @@ window.SECTIONS['vec-ch1'] = {
       }
     ]},
 
-    { kind: 'mindmap', mermaid: `
-mindmap
-  root((平面向量))
-    基本概念
-      大小方向
-      零向量
-      相等相反
-    线性运算
-      加法
-      减法
-      数乘
-      共线定理
-    基本定理
-      不共线基底
-      唯一表示
-    坐标表示
-      加减数乘
-      共线条件
-    数量积
-      定义 模乘cos
-      坐标式
-      垂直判定
-      夹角模
-` },
+    { kind: 'mindmap', tree: {
+      label: '平面向量',
+      children: [
+        {
+          label: '基本概念',
+          children: [
+            { label: '大小与方向' },
+            { label: '零向量·单位向量' },
+            { label: '相等·相反·平行向量' }
+          ]
+        },
+        {
+          label: '线性运算',
+          children: [
+            { label: '加法' },
+            { label: '减法' },
+            { label: '数乘' },
+            { label: '共线向量定理' }
+          ]
+        },
+        {
+          label: '基本定理',
+          children: [
+            { label: '不共线基底' },
+            { label: '唯一表示' }
+          ]
+        },
+        {
+          label: '坐标表示',
+          children: [
+            { label: '加减与数乘' },
+            { label: '共线坐标条件' }
+          ]
+        },
+        {
+          label: '数量积',
+          children: [
+            { label: '定义：|a||b|cosθ' },
+            { label: '坐标式' },
+            { label: '垂直判定' },
+            { label: '夹角与模' }
+          ]
+        }
+      ]
+    }},
 
     { kind: 'quiz', items: [
       {

@@ -131,30 +131,56 @@ window.SECTIONS['prob-ch1'] = {
       }
     ]},
 
-    { kind: 'mindmap', mermaid: `
-mindmap
-  root((随机事件与概率))
-    样本空间
-      样本点
-      事件 子集
-    事件关系
-      并 交
-      互斥
-      对立
-    概率性质
-      范围0到1
-      互斥可加
-      对立互补
-    古典概型
-      有限
-      等可能
-      P nA比nΩ
-    频率与概率
-      频率稳定
-    独立性
-      PAB=PA乘PB
-      独立非互斥
-` },
+    { kind: 'mindmap', tree: {
+      label: '随机事件与概率',
+      children: [
+        {
+          label: '样本空间',
+          children: [
+            { label: '样本点' },
+            { label: '事件是样本空间的子集' }
+          ]
+        },
+        {
+          label: '事件关系',
+          children: [
+            { label: '并（和）' },
+            { label: '交（积）' },
+            { label: '互斥' },
+            { label: '对立' }
+          ]
+        },
+        {
+          label: '概率性质',
+          children: [
+            { label: '取值范围0到1' },
+            { label: '互斥事件可加' },
+            { label: '对立事件互补' }
+          ]
+        },
+        {
+          label: '古典概型',
+          children: [
+            { label: '样本空间有限' },
+            { label: '每个样本点等可能' },
+            { label: 'P(A)=n(A)/n(Ω)' }
+          ]
+        },
+        {
+          label: '频率与概率',
+          children: [
+            { label: '频率随试验次数稳定于概率' }
+          ]
+        },
+        {
+          label: '独立性',
+          children: [
+            { label: 'P(AB)=P(A)·P(B)' },
+            { label: '独立≠互斥' }
+          ]
+        }
+      ]
+    }},
 
     { kind: 'quiz', items: [
       {
