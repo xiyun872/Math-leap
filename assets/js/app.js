@@ -399,12 +399,59 @@
         <span>${t ? c + '/' + t + ' (' + pct + '%)' : '未自测'}</span></div>`;
     }).join('');
     const overall = totalQ ? Math.round(totalC / totalQ * 100) : 0;
+
+    // 掌握度雷达图（按复习区 10 章自测正确率）
+    const REVIEW_AXES = [
+      { id: 'set-ch1', l: '集合逻辑' }, { id: 'ineq-ch1', l: '不等式' },
+      { id: 'func-ch1', l: '函数(一)' }, { id: 'func-ch2', l: '函数(二)' },
+      { id: 'trig-ch1', l: '三角函数' }, { id: 'vec-ch1', l: '平面向量' },
+      { id: 'complex-ch1', l: '复数' }, { id: 'geo-ch1', l: '立体几何' },
+      { id: 'stat-ch1', l: '统计' }, { id: 'prob-ch1', l: '概率' }
+    ];
+    const radarAxes = REVIEW_AXES.map(a => {
+      const p = progress[a.id] || {};
+      const t = p.quizTotal || 0, c = p.quizCorrect || 0;
+      return { l: a.l, pct: t ? Math.round(c / t * 100) : 0 };
+    });
+    const radar = radarSVG(radarAxes);
+
     const html = `
+      <div class="rd-wrap">${radar}<div class="rd-cap">各章自测正确率（未做记 0%）· 弱项一览</div></div>
       <div class="progress-row" style="font-weight:600"><span>总体正确率</span><div class="bar"><i style="width:${overall}%"></i></div><span>${totalQ ? totalC + '/' + totalQ + ' (' + overall + '%)' : '—'}</span></div>
       <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
       ${rows || '<div class="empty">还没有学习记录，去刷几道题吧。</div>'}
       <div class="note" style="margin-top:16px">进度仅保存在本机浏览器（localStorage），换设备需手动迁移，不会上传。</div>`;
     openModal('学习进度', html);
+  }
+
+  function radarSVG(axes) {
+    const N = axes.length, cx = 190, cy = 195, R = 128;
+    const ang = i => -Math.PI / 2 + i * 2 * Math.PI / N;
+    let g = '';
+    [25, 50, 75, 100].forEach(p => {
+      const pts = axes.map((_, i) => {
+        const r = R * p / 100;
+        return (cx + r * Math.cos(ang(i))).toFixed(1) + ',' + (cy + r * Math.sin(ang(i))).toFixed(1);
+      }).join(' ');
+      g += `<polygon points="${pts}" class="rd-ring"/>`;
+    });
+    axes.forEach((a, i) => {
+      const x = cx + R * Math.cos(ang(i)), y = cy + R * Math.sin(ang(i));
+      g += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="rd-axis"/>`;
+      const lx = cx + (R + 24) * Math.cos(ang(i)), ly = cy + (R + 24) * Math.sin(ang(i));
+      g += `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" class="rd-label" text-anchor="middle">${a.l}</text>`;
+    });
+    const dp = axes.map((a, i) => {
+      const r = R * (a.pct || 0) / 100;
+      return (cx + r * Math.cos(ang(i))).toFixed(1) + ',' + (cy + r * Math.sin(ang(i))).toFixed(1);
+    }).join(' ');
+    g += `<polygon points="${dp}" class="rd-data"/>`;
+    axes.forEach((a, i) => {
+      const r = R * (a.pct || 0) / 100;
+      const x = cx + r * Math.cos(ang(i)), y = cy + r * Math.sin(ang(i));
+      g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" class="rd-dot"/>`;
+    });
+    return `<svg viewBox="0 0 380 410" class="rd-svg">${g}</svg>`;
   }
 
   // ---------- 浮层 ----------
