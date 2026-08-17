@@ -231,9 +231,15 @@ body{
 .modal-head button{background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer}
 .modal-body{padding:20px}
 .mistake-item{border:1px solid var(--border);border-radius:10px;padding:13px 15px;margin:10px 0;background:var(--bg)}
+.mistake-item.due{border-color:var(--danger);box-shadow:0 0 0 1px rgba(224,112,94,.25)}
 .mistake-item .src{font-size:12px;color:var(--accent);margin-bottom:4px}
 .mistake-item .q{font-size:14px}
 .mistake-item .note{font-size:13px;color:var(--muted);margin-top:6px}
+.due-tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:20px;background:var(--danger);color:#fff;font-size:11px}
+.mistake-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.cause-wrap{font-size:12.5px;color:var(--muted)}
+.cause-sel{background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:3px 6px;font-size:12.5px}
+.ivl-info{font-size:12px;color:var(--faint)}
 .empty{color:var(--muted);text-align:center;padding:30px}
 .progress-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border-soft);font-size:14px}
 .bar{height:7px;border-radius:4px;background:var(--surface-2);overflow:hidden;flex:1;margin:0 14px;max-width:200px}

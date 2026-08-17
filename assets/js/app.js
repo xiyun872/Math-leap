@@ -8,7 +8,7 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   let progress = load(LS_PROG, {});
-  let mistakes = load(LS_MIST, []);
+  let mistakes = load(LS_MIST, []).map(m => Object.assign({ cause: '未分类', rep: 0, ivl: 0, due: m.ts || Date.now() }, m));
 
   // ---------- 工具 ----------
   const $ = (s, r = document) => r.querySelector(s);
@@ -349,16 +349,40 @@
   }
 
   // ---------- 错题本 / 进度 ----------
+  const CAUSES = ['未分类', '概念不清', '计算失误', '理解偏差', '审题错误'];
+  const DAY = 86400000;
+  function sm2Remember(m) {
+    m.rep = (m.rep || 0) + 1;
+    if (m.rep === 1) m.ivl = 1;
+    else if (m.rep === 2) m.ivl = 3;
+    else m.ivl = Math.round((m.ivl || 1) * 2);
+    m.due = Date.now() + m.ivl * DAY;
+    m.lapses = m.lapses || 0;
+  }
+  function sm2Forget(m) { m.rep = 0; m.ivl = 0; m.due = Date.now(); m.lapses = (m.lapses || 0) + 1; }
+
   function renderMistakes() {
-    const html = mistakes.length ? mistakes.map((m, i) => `
-      <div class="mistake-item">
-        <div class="src">${esc(m.secTitle || '')} · ${new Date(m.ts).toLocaleString('zh-CN')}</div>
+    const now = Date.now();
+    const dueCount = mistakes.filter(m => now >= m.due).length;
+    const html = mistakes.length ? mistakes.map((m, i) => {
+      const isDue = now >= m.due;
+      const causeSel = `<select class="cause-sel" data-act="cause" data-i="${i}">${CAUSES.map(o => `<option ${o === m.cause ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+      return `
+      <div class="mistake-item ${isDue ? 'due' : ''}">
+        <div class="src">${esc(m.secTitle || '')} · ${new Date(m.ts).toLocaleString('zh-CN')} ${isDue ? '<span class="due-tag">待复习</span>' : ''}</div>
         <div class="q">${esc(m.q)}</div>
         <div class="note"><b>正解：</b>${esc(m.ans || '')}</div>
-        <button class="btn-soft" style="margin-top:8px;width:auto;padding:5px 12px" data-act="del-mistake" data-i="${i}">删除</button>
-      </div>`).join('')
+        <div class="mistake-actions">
+          <span class="cause-wrap">错因：${causeSel}</span>
+          <button class="btn-soft" data-act="remember" data-i="${i}">记得 ✓</button>
+          <button class="btn-soft" data-act="forget" data-i="${i}">忘了 ✗</button>
+          <button class="btn-soft" data-act="del-mistake" data-i="${i}">删除</button>
+          <span class="ivl-info">已复习 ${m.rep || 0} 次${m.ivl ? ' · 下次间隔 ' + m.ivl + ' 天' : ''}</span>
+        </div>
+      </div>`;
+    }).join('')
       : '<div class="empty">还没有错题。做完自测练习，答错的会自动出现在这里。</div>';
-    openModal('错题本（' + mistakes.length + '）', html);
+    openModal('错题本（' + mistakes.length + '）· 待复习 ' + dueCount, html);
   }
 
   function renderProgress() {
@@ -393,6 +417,21 @@
   function closeModal() { mask.classList.remove('open'); mask.setAttribute('aria-hidden', 'true'); }
   $('#modalClose').addEventListener('click', closeModal);
   mask.addEventListener('click', e => { if (e.target === mask) closeModal(); });
+
+  // 错题本内部交互（浮层在 #content 之外，需单独委托）
+  $('#modalBody').addEventListener('click', e => {
+    const t = e.target.closest('[data-act]');
+    if (!t) return;
+    const act = t.dataset.act, i = +t.dataset.i;
+    if (act === 'del-mistake') { mistakes.splice(i, 1); save(LS_MIST, mistakes); renderMistakes(); }
+    else if (act === 'remember') { sm2Remember(mistakes[i]); save(LS_MIST, mistakes); renderMistakes(); }
+    else if (act === 'forget') { sm2Forget(mistakes[i]); save(LS_MIST, mistakes); renderMistakes(); }
+  });
+  $('#modalBody').addEventListener('change', e => {
+    const t = e.target.closest('[data-act="cause"]');
+    if (!t) return;
+    mistakes[+t.dataset.i].cause = t.value; save(LS_MIST, mistakes);
+  });
 
   // ---------- 交互（事件委托） ----------
   content.addEventListener('click', e => {
