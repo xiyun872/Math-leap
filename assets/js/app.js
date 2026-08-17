@@ -52,6 +52,7 @@
           <a class="home-card" href="#/p/x1-ch1"><div class="k">预</div><h3>预习区</h3><p>选必一三章，下学期的内容现在就吃透</p></a>
           <a class="home-card home-card-special" href="#/s"><div class="k">专</div><h3>专项区</h3><p>${specialCount} 个主题专项：基础→拔高→压轴 横向串联</p></a>
           <a class="home-card home-card-viz" href="#/v"><div class="k">视</div><h3>可视化</h3><p>${vizCount} 个动态演示：单位圆 / 二次函数 / 圆锥曲线</p></a>
+          <a class="home-card" href="#/bank"><div class="k">库</div><h3>超级题库</h3><p>跨 ${weakCount + specialCount} 章全量检索，一键联网搜</p></a>
           <a class="home-card" href="#/mistakes"><div class="k">错</div><h3>错题本</h3><p>自测错题自动收集，反复打磨</p></a>
           <a class="home-card" href="#/progress"><div class="k">进</div><h3>学习进度</h3><p>正确率与完成度一目了然</p></a>
         </div>
@@ -477,6 +478,96 @@
     return `<svg viewBox="0 0 380 410" class="rd-svg">${g}</svg>`;
   }
 
+  // ---------- 超级题库 ----------
+  function buildBank() {
+    const bank = [];
+    const add = (store, grpLabel) => {
+      Object.keys(store || {}).forEach(id => {
+        const s = store[id]; if (!s || !s.blocks) return;
+        const chap = s.title || id;
+        s.blocks.forEach(b => {
+          if (b.kind === 'examples') (b.items || []).forEach(e => bank.push({ chap, grp: grpLabel, type: '例题', level: e.level || '', q: e.q, hint: e.hint || '', steps: e.steps || [], answer: e.answer || '' }));
+          else if (b.kind === 'quiz') (b.items || []).forEach(q => bank.push({ chap, grp: grpLabel, type: '自测', level: '', q: q.q, opts: q.options || [], ansIdx: q.answer, explain: q.explain || '' }));
+        });
+      });
+    };
+    add(window.SECTIONS, '复习/预习');
+    add(window.SPECIALS, '专项');
+    return bank;
+  }
+
+  function openNet(kind) {
+    const kw = ($('#bankSearch') && $('#bankSearch').value.trim()) || '高考数学 复习';
+    const q = encodeURIComponent(kw);
+    const urls = {
+      bili: 'https://search.bilibili.com/all?keyword=' + q,
+      baidu: 'https://www.baidu.com/s?wd=' + q,
+      zxxk: 'https://www.zxxk.com/so/?k=' + q,
+      gaokao: 'https://www.baidu.com/s?wd=' + q + '%20%E9%AB%98%E8%80%83%E7%9C%9F%E9%A2%98'
+    };
+    const u = urls[kind]; if (u) window.open(u, '_blank', 'noopener');
+  }
+
+  function renderBank() {
+    const bank = buildBank();
+    const chapters = Array.from(new Set(bank.map(b => b.chap)));
+    const lvClass = { '基础': 'lv-base', '拔高': 'lv-mid', '压轴': 'lv-hard' };
+    content.innerHTML = `
+      <div class="chapter-head fade-in">
+        <div class="eyebrow">BANK</div>
+        <h1>超级题库</h1>
+        <div class="meta"><span class="pill">${bank.length} 道题 · 跨 ${chapters.length} 个章节</span><span class="pill">本地检索 + 一键联网搜</span></div>
+      </div>
+      <div class="bank-bar">
+        <input id="bankSearch" class="bank-input" placeholder="搜索题目关键词（如：单调性、离心率、零点、古典概型）…" />
+        <select id="bankChap" class="bank-sel"><option value="">全部章节</option>${chapters.map(c => `<option>${esc(c)}</option>`).join('')}</select>
+        <select id="bankLv" class="bank-sel"><option value="">全部难度</option><option value="基础">基础</option><option value="拔高">拔高</option><option value="压轴">压轴</option></select>
+      </div>
+      <div class="bank-net">
+        联网搜索当前关键词：
+        <button class="btn-soft" data-act="net" data-net="bili">B站</button>
+        <button class="btn-soft" data-act="net" data-net="baidu">百度</button>
+        <button class="btn-soft" data-act="net" data-net="zxxk">学科网</button>
+        <button class="btn-soft" data-act="net" data-net="gaokao">高考真题</button>
+      </div>
+      <div id="bankResults" class="bank-results"></div>`;
+
+    const results = $('#bankResults');
+    function renderResults() {
+      const kw = ($('#bankSearch').value || '').trim().toLowerCase();
+      const chap = $('#bankChap').value;
+      const lv = $('#bankLv').value;
+      let list = bank.filter(b => {
+        if (chap && b.chap !== chap) return false;
+        if (lv && b.level !== lv) return false;
+        if (kw) {
+          const hay = (b.q + ' ' + (b.hint || '') + ' ' + (b.answer || '') + ' ' + (b.explain || '')).toLowerCase();
+          if (hay.indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+      const total = list.length;
+      if (total > 80) list = list.slice(0, 80);
+      if (!total) { results.innerHTML = '<div class="empty">没有匹配的题目，换个关键词试试。</div>'; return; }
+      results.innerHTML = `<div class="bank-count">共 ${total} 道${total > 80 ? '（显示前 80）' : ''}</div>` + list.map(b => {
+        const lvBadge = b.level ? `<span class="lv ${lvClass[b.level] || ''}">${esc(b.level)}</span>` : '';
+        const ans = b.type === '例题'
+          ? `<p class="hint"><b>提示：</b>${esc(b.hint)}</p>${b.steps.map(s => `<div class="step">${esc(s)}</div>`).join('')}<p class="ans">答案：${esc(b.answer)}</p>`
+          : `<div class="opts">${b.opts.map((o, oi) => `<div class="opt ${oi === b.ansIdx ? 'correct' : ''}"><span class="mk">${'ABCD'[oi]}</span><span>${esc(o)}</span></div>`).join('')}</div><p class="exp"><b>解析：</b>${esc(b.explain)}</p>`;
+        return `<div class="bank-card">
+          <div class="bk-top"><span class="bk-type">${b.type}</span>${lvBadge}<span class="bk-chap">${esc(b.chap)}</span></div>
+          <div class="bk-q">${esc(b.q)}</div>
+          <div class="bk-tools"><button data-act="bk-toggle">显示答案</button></div>
+          <div class="bk-answrap">${ans}</div>
+        </div>`;
+      }).join('');
+    }
+    renderResults();
+    $('#bankSearch').addEventListener('input', renderResults);
+    $('#bankChap').addEventListener('change', renderResults);
+    $('#bankLv').addEventListener('change', renderResults);
+  }
+
   // ---------- 浮层 ----------
   const mask = $('#modalMask');
   function openModal(title, body) {
@@ -512,6 +603,12 @@
       const body = $('#exbody-' + t.dataset.ex);
       const open = body.classList.toggle('open');
       t.textContent = open ? '收起解析' : '显示解析';
+    } else if (act === 'bk-toggle') {
+      const card = t.closest('.bank-card');
+      const w = card && card.querySelector('.bk-answrap');
+      if (w) { const open = w.classList.toggle('open'); t.textContent = open ? '收起答案' : '显示答案'; }
+    } else if (act === 'net') {
+      openNet(t.dataset.net);
     } else if (act === 'del-mistake') {
       mistakes.splice(+t.dataset.i, 1); save(LS_MIST, mistakes); renderMistakes();
     }
@@ -560,6 +657,7 @@
     else if (a === 'v') { renderOverview('viz'); setActive(null); }
     else if (a === 'mistakes') { renderMistakes(); setActive('mistakes'); }
     else if (a === 'progress') { renderProgress(); setActive('progress'); }
+    else if (a === 'bank') { renderBank(); setActive('bank'); }
     else { renderHome(); setActive(null); }
     window.scrollTo(0, 0);
     // 移动端点击后收起侧栏
