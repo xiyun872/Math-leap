@@ -174,6 +174,9 @@ body{
 .tree-toggle{fill:var(--bg);stroke:var(--faint);stroke-width:1}
 .tree-toggle-text{fill:var(--faint);font-size:10px;font-family:var(--mono);pointer-events:none}
 .tree-node.has-children .tree-text{font-weight:600}
+.mm-hint{font-size:12px;color:var(--muted);margin:10px 2px 0;opacity:.85}
+.block.flash{animation:flashfade 1.7s ease}
+@keyframes flashfade{0%{box-shadow:0 0 0 3px var(--accent);background:rgba(232,163,61,.10)}100%{box-shadow:0 0 0 0 transparent;background:transparent}}
 
 /* 练习 */
 .quiz{border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin:14px 0;background:var(--surface)}

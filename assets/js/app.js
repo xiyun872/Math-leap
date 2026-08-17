@@ -261,10 +261,19 @@
         const g = document.createElementNS(svgNS, 'g');
         g.setAttribute('class', 'tree-node' + (n.children ? ' has-children' : ''));
         g.style.cursor = n.children ? 'pointer' : 'default';
+        let _c = 0, _tm = null;
         g.addEventListener('click', () => {
-          if (!n.children) return;
-          n._expanded = !n._expanded;
-          render(container, root);
+          _c++;
+          if (_tm) clearTimeout(_tm);
+          _tm = setTimeout(() => {
+            const clicks = _c; _c = 0; _tm = null;
+            if (clicks >= 3) {
+              if (TreeMindmap.onTripleClick) TreeMindmap.onTripleClick(n.label);
+            } else if (n.children) {
+              n._expanded = !n._expanded;
+              render(container, root);
+            }
+          }, 260);
         });
 
         const rect = document.createElementNS(svgNS, 'rect');
@@ -306,7 +315,8 @@
 
     return {
       nextId() { return 'tree-' + (++treeId); },
-      render
+      render,
+      onTripleClick: null
     };
   })();
 
@@ -316,8 +326,21 @@
     if (!tree) return '<div class="mindmap">（暂无思维导图）</div>';
     const id = TreeMindmap.nextId();
     activeTreeRoots.push({ id, tree: JSON.parse(JSON.stringify(tree)) });
-    return `<div class="mindmap"><div class="tree-wrap" id="${id}"></div></div>`;
+    return `<div class="mindmap"><div class="tree-wrap" id="${id}"></div><p class="mm-hint">连续点击同一节点三下 ↘ 可跳转到对应知识点区块</p></div>`;
   }
+
+  // 三击导图节点 → 在本章内定位并高亮对应知识点区块
+  TreeMindmap.onTripleClick = function (label) {
+    if (!label) return;
+    const blocks = Array.from(content.querySelectorAll('.block'));
+    let target = null;
+    for (const blk of blocks) { if (blk.textContent.indexOf(label) >= 0) { target = blk; break; } }
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target.classList.remove('flash'); void target.offsetWidth; // 重启动画
+    target.classList.add('flash');
+    setTimeout(() => target && target.classList.remove('flash'), 1700);
+  };
 
   function renderQuiz(b, secId, secTitle) {
     return b.items.map((q, i) => `
