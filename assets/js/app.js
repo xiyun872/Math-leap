@@ -69,7 +69,7 @@
     };
     const [title, code, navLabel, pill] = map[grp] || map.review;
     const items = window.OUTLINE[grp] || [];
-    const prefix = { review: 'r', preview: 'p', special: 's' }[grp];
+    const prefix = { review: 'r', preview: 'p', special: 's', viz: 'v' }[grp];
     content.innerHTML = `
       <div class="chapter-head fade-in">
         <div class="eyebrow">${code}</div>
@@ -387,26 +387,79 @@
 
   function renderMistakes() {
     const now = Date.now();
+    mistakes.forEach(m => { m.cause = m.cause || '未分类'; m.level = m.level || ''; m.topic = m.topic || ''; });
     const dueCount = mistakes.filter(m => now >= m.due).length;
-    const html = mistakes.length ? mistakes.map((m, i) => {
-      const isDue = now >= m.due;
-      const causeSel = `<select class="cause-sel" data-act="cause" data-i="${i}">${CAUSES.map(o => `<option ${o === m.cause ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
-      return `
-      <div class="mistake-item ${isDue ? 'due' : ''}">
-        <div class="src">${esc(m.secTitle || '')} · ${new Date(m.ts).toLocaleString('zh-CN')} ${isDue ? '<span class="due-tag">待复习</span>' : ''}</div>
-        <div class="q">${esc(m.q)}</div>
-        <div class="note"><b>正解：</b>${esc(m.ans || '')}</div>
-        <div class="mistake-actions">
-          <span class="cause-wrap">错因：${causeSel}</span>
-          <button class="btn-soft" data-act="remember" data-i="${i}">记得 ✓</button>
-          <button class="btn-soft" data-act="forget" data-i="${i}">忘了 ✗</button>
-          <button class="btn-soft" data-act="del-mistake" data-i="${i}">删除</button>
-          <span class="ivl-info">已复习 ${m.rep || 0} 次${m.ivl ? ' · 下次间隔 ' + m.ivl + ' 天' : ''}</span>
+    const chapters = Array.from(new Set(mistakes.map(m => m.secTitle || '未分类章节'))).sort();
+    const causes = Array.from(new Set(mistakes.map(m => m.cause))).sort();
+
+    const html = mistakes.length ? `
+      <div class="mistake-shell">
+        <div class="mistake-summary">
+          <div class="ms-item"><b>${mistakes.length}</b><span>总错题</span></div>
+          <div class="ms-item due"><b>${dueCount}</b><span>待复习</span></div>
+          <div class="ms-item"><b>${chapters.length}</b><span>涉及章节</span></div>
         </div>
-      </div>`;
-    }).join('')
+        <div class="mistake-filters">
+          <select id="mfChap" class="bank-sel"><option value="">全部章节</option>${chapters.map(c => `<option>${esc(c)}</option>`).join('')}</select>
+          <select id="mfCause" class="bank-sel"><option value="">全部错因</option>${causes.map(c => `<option>${esc(c)}</option>`).join('')}</select>
+          <select id="mfLv" class="bank-sel"><option value="">全部难度</option><option value="基础">基础</option><option value="拔高">拔高</option><option value="压轴">压轴</option><option value="未标注">未标注</option></select>
+          <label class="mf-label"><input type="checkbox" id="mfDue"> 仅看待复习</label>
+        </div>
+        <div id="mistakeTree" class="mistake-tree"></div>
+      </div>`
       : '<div class="empty">还没有错题。做完自测练习，答错的会自动出现在这里。</div>';
     openModal('错题本（' + mistakes.length + '）· 待复习 ' + dueCount, html);
+    if (!mistakes.length) return;
+
+    const tree = $('#mistakeTree');
+    function renderTree() {
+      const chapF = $('#mfChap').value;
+      const causeF = $('#mfCause').value;
+      const lvF = $('#mfLv').value;
+      const onlyDue = $('#mfDue').checked;
+      const list = mistakes.map((m, i) => ({ ...m, i })).filter(m => {
+        if (chapF && m.secTitle !== chapF) return false;
+        if (causeF && m.cause !== causeF) return false;
+        if (lvF) {
+          if (lvF === '未标注') { if (m.level) return false; }
+          else if (m.level !== lvF) return false;
+        }
+        if (onlyDue && now < m.due) return false;
+        return true;
+      });
+      if (!list.length) { tree.innerHTML = '<div class="empty">没有匹配条件的错题。</div>'; return; }
+      const groups = {};
+      list.forEach(m => { const c = m.secTitle || '未分类章节'; (groups[c] = groups[c] || []).push(m); });
+      tree.innerHTML = Object.keys(groups).sort().map(chap => `
+        <details class="mg-group" open>
+          <summary class="mg-head"><span class="mg-title">${esc(chap)}</span><span class="mg-count">${groups[chap].length}</span></summary>
+          <div class="mg-body">${groups[chap].map(m => mistakeItem(m, m.i)).join('')}</div>
+        </details>`).join('');
+    }
+    function mistakeItem(m, i) {
+      const isDue = now >= m.due;
+      const causeSel = `<select class="cause-sel" data-act="cause" data-i="${i}">${CAUSES.map(o => `<option ${o === m.cause ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+      const lvBadge = m.level ? `<span class="lv ${LV_CLASS[m.level] || ''}">${esc(m.level)}</span>` : '';
+      const topicBadge = m.topic ? `<span class="mg-topic">${esc(m.topic)}</span>` : '';
+      return `
+        <div class="mistake-item ${isDue ? 'due' : ''}">
+          <div class="src">${esc(m.secTitle || '')} ${topicBadge} ${lvBadge} ${isDue ? '<span class="due-tag">待复习</span>' : ''}</div>
+          <div class="q">${esc(m.q)}</div>
+          <div class="note"><b>正解：</b>${esc(m.ans || '')}</div>
+          <div class="mistake-actions">
+            <span class="cause-wrap">错因：${causeSel}</span>
+            <button class="btn-soft" data-act="remember" data-i="${i}">记得 ✓</button>
+            <button class="btn-soft" data-act="forget" data-i="${i}">忘了 ✗</button>
+            <button class="btn-soft" data-act="del-mistake" data-i="${i}">删除</button>
+            <span class="ivl-info">已复习 ${m.rep || 0} 次${m.ivl ? ' · 下次间隔 ' + m.ivl + ' 天' : ''}</span>
+          </div>
+        </div>`;
+    }
+    renderTree();
+    $('#mfChap').addEventListener('change', renderTree);
+    $('#mfCause').addEventListener('change', renderTree);
+    $('#mfLv').addEventListener('change', renderTree);
+    $('#mfDue').addEventListener('change', renderTree);
   }
 
   function renderProgress() {
@@ -486,8 +539,16 @@
         const s = store[id]; if (!s || !s.blocks) return;
         const chap = s.title || id;
         s.blocks.forEach(b => {
-          if (b.kind === 'examples') (b.items || []).forEach(e => bank.push({ chap, grp: grpLabel, type: '例题', level: e.level || '', q: e.q, hint: e.hint || '', steps: e.steps || [], answer: e.answer || '' }));
-          else if (b.kind === 'quiz') (b.items || []).forEach(q => bank.push({ chap, grp: grpLabel, type: '自测', level: '', q: q.q, opts: q.options || [], ansIdx: q.answer, explain: q.explain || '' }));
+          if (b.kind === 'examples') (b.items || []).forEach(e => bank.push({
+            chap, grp: grpLabel, type: '例题',
+            level: e.level || '', topic: e.topic || '', tags: e.tags || [], source: e.source || '', isMother: !!e.isMother,
+            q: e.q, hint: e.hint || '', steps: e.steps || [], answer: e.answer || ''
+          }));
+          else if (b.kind === 'quiz') (b.items || []).forEach(q => bank.push({
+            chap, grp: grpLabel, type: '自测',
+            level: q.level || '', topic: q.topic || '', tags: q.tags || [], source: q.source || '', isMother: !!q.isMother,
+            q: q.q, opts: q.options || [], ansIdx: q.answer, explain: q.explain || ''
+          }));
         });
       });
     };
@@ -510,18 +571,22 @@
 
   function renderBank() {
     const bank = buildBank();
-    const chapters = Array.from(new Set(bank.map(b => b.chap)));
+    const chapters = Array.from(new Set(bank.map(b => b.chap))).sort();
+    const topics = Array.from(new Set(bank.filter(b => b.topic).map(b => b.topic))).sort();
     const lvClass = { '基础': 'lv-base', '拔高': 'lv-mid', '压轴': 'lv-hard' };
+    const motherCount = bank.filter(b => b.isMother).length;
     content.innerHTML = `
       <div class="chapter-head fade-in">
         <div class="eyebrow">BANK</div>
         <h1>超级题库</h1>
-        <div class="meta"><span class="pill">${bank.length} 道题 · 跨 ${chapters.length} 个章节</span><span class="pill">本地检索 + 一键联网搜</span></div>
+        <div class="meta"><span class="pill">${bank.length} 道题 · 跨 ${chapters.length} 个章节</span><span class="pill">${motherCount} 道母题</span><span class="pill">本地检索 + 一键联网搜</span></div>
       </div>
       <div class="bank-bar">
-        <input id="bankSearch" class="bank-input" placeholder="搜索题目关键词（如：单调性、离心率、零点、古典概型）…" />
+        <input id="bankSearch" class="bank-input" placeholder="搜索关键词（题干 / 考点 / 出处，如：零点、离心率、五三）…" />
         <select id="bankChap" class="bank-sel"><option value="">全部章节</option>${chapters.map(c => `<option>${esc(c)}</option>`).join('')}</select>
+        <select id="bankTopic" class="bank-sel"><option value="">全部知识点</option>${topics.map(c => `<option>${esc(c)}</option>`).join('')}</select>
         <select id="bankLv" class="bank-sel"><option value="">全部难度</option><option value="基础">基础</option><option value="拔高">拔高</option><option value="压轴">压轴</option></select>
+        <label class="mf-label"><input type="checkbox" id="bankMother"> 仅看母题</label>
       </div>
       <div class="bank-net">
         联网搜索当前关键词：
@@ -536,12 +601,16 @@
     function renderResults() {
       const kw = ($('#bankSearch').value || '').trim().toLowerCase();
       const chap = $('#bankChap').value;
+      const topic = $('#bankTopic').value;
       const lv = $('#bankLv').value;
+      const onlyMother = $('#bankMother').checked;
       let list = bank.filter(b => {
         if (chap && b.chap !== chap) return false;
+        if (topic && b.topic !== topic) return false;
         if (lv && b.level !== lv) return false;
+        if (onlyMother && !b.isMother) return false;
         if (kw) {
-          const hay = (b.q + ' ' + (b.hint || '') + ' ' + (b.answer || '') + ' ' + (b.explain || '')).toLowerCase();
+          const hay = [b.q, b.hint, b.answer, b.explain, b.topic, b.source, (b.tags || []).join(' ')].join(' ').toLowerCase();
           if (hay.indexOf(kw) < 0) return false;
         }
         return true;
@@ -551,12 +620,16 @@
       if (!total) { results.innerHTML = '<div class="empty">没有匹配的题目，换个关键词试试。</div>'; return; }
       results.innerHTML = `<div class="bank-count">共 ${total} 道${total > 80 ? '（显示前 80）' : ''}</div>` + list.map(b => {
         const lvBadge = b.level ? `<span class="lv ${lvClass[b.level] || ''}">${esc(b.level)}</span>` : '';
+        const motherBadge = b.isMother ? `<span class="bk-mother">母题</span>` : '';
+        const topicBadge = b.topic ? `<span class="bk-topic">${esc(b.topic)}</span>` : '';
+        const tags = (b.tags || []).map(t => `<span class="bk-tag">${esc(t)}</span>`).join('');
         const ans = b.type === '例题'
           ? `<p class="hint"><b>提示：</b>${esc(b.hint)}</p>${b.steps.map(s => `<div class="step">${esc(s)}</div>`).join('')}<p class="ans">答案：${esc(b.answer)}</p>`
           : `<div class="opts">${b.opts.map((o, oi) => `<div class="opt ${oi === b.ansIdx ? 'correct' : ''}"><span class="mk">${'ABCD'[oi]}</span><span>${esc(o)}</span></div>`).join('')}</div><p class="exp"><b>解析：</b>${esc(b.explain)}</p>`;
         return `<div class="bank-card">
-          <div class="bk-top"><span class="bk-type">${b.type}</span>${lvBadge}<span class="bk-chap">${esc(b.chap)}</span></div>
+          <div class="bk-top"><span class="bk-type">${b.type}</span>${motherBadge}${lvBadge}<span class="bk-chap">${esc(b.chap)}</span></div>
           <div class="bk-q">${esc(b.q)}</div>
+          <div class="bk-meta">${topicBadge}${tags}${b.source ? '<span class="bk-source">出处：' + esc(b.source) + '</span>' : ''}</div>
           <div class="bk-tools"><button data-act="bk-toggle">显示答案</button></div>
           <div class="bk-answrap">${ans}</div>
         </div>`;
@@ -565,7 +638,9 @@
     renderResults();
     $('#bankSearch').addEventListener('input', renderResults);
     $('#bankChap').addEventListener('change', renderResults);
+    $('#bankTopic').addEventListener('change', renderResults);
     $('#bankLv').addEventListener('change', renderResults);
+    $('#bankMother').addEventListener('change', renderResults);
   }
 
   // ---------- 浮层 ----------
@@ -636,7 +711,7 @@
     progress[pid].quizCorrect = (progress[pid].quizCorrect || 0) + (correct ? 1 : 0);
     save(LS_PROG, progress);
     if (!correct) {
-      mistakes.push({ secId: pid, secTitle: sec.title, q: q.q, ans: q.explain, ts: Date.now() });
+      mistakes.push({ secId: pid, secTitle: sec.title, q: q.q, ans: q.explain, ts: Date.now(), level: q.level || '', topic: q.topic || '' });
       save(LS_MIST, mistakes);
     }
   });
