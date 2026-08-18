@@ -80,3 +80,31 @@ window.VIZ['viz-conic'] = {
       </div>` }
   ]
 };
+
+window.VIZ['viz-trig'] = {
+  id: 'viz-trig',
+  type: 'viz',
+  eyebrow: '可视化 · 三角函数',
+  title: '三角函数图象变换',
+  tags: ['可视化', 'y=A·sin(ωx+φ)+k', '弱项：函数'],
+  weak: true,
+  blocks: [
+    { kind: 'lecture', html: `
+      <p>正弦型函数 <strong>y = A·sin(ωx + φ) + k</strong> 把四个参数拆开看，每一个都有单独的几何意义：</p>
+      <div class="formula">
+        A（振幅）：波峰到平衡位置的"高矮"，决定 <b>值域 [k−A, k+A]</b><br>
+        ω（角频率）：决定 <b>周期 T = 2π/ω</b>，ω 越大波形越密<br>
+        φ（初相）：整体左右平移，相位偏移 = <b>−φ/ω</b><br>
+        k（平移）：平衡位置上下移到 y = k
+      </div>
+      <div class="note">"五点法"取一个周期内使 ωx+φ 依次为 0、π/2、π、3π/2、2π 的五个 x，对应函数值为 k、k+A、k、k−A、k——图象的关键骨架就是这五个点。</div>` },
+    { kind: 'viz', widget: 'trig', title: '动态演示 · 拖动 A / ω / φ / k 看图象变换', caption: '橙色高亮段是一个完整周期，虚线标出振幅带与相位偏移；可勾选对照 y=sin x。' },
+    { kind: 'lecture', html: `
+      <h3>从演示能直接读出的结论</h3>
+      <div class="formula">
+        平移只改 φ（左右）与 k（上下），<b>不改变周期和振幅</b><br>
+        改变 ω 会同时改变周期，并"连带"改变相位偏移的大小<br>
+        两图象是否相同，看的是 A、ω、φ、k 是否等价（注意 φ 与 ω 的纠缠）
+      </div>` }
+  ]
+};

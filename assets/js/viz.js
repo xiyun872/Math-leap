@@ -17,6 +17,7 @@
     container.innerHTML = `
       <div class="viz-toolbar">
         <button class="vbtn" data-act="play">▶ 播放</button>
+        <button class="vbtn" data-fs title="全屏查看（含控件）">⛶ 全屏</button>
         <label>角度 <input type="range" min="0" max="360" step="1" value="30" class="vrange" data-act="angle"><span data-role="ang">30°</span></label>
         <label class="vchk"><input type="checkbox" data-act="cos" checked> 同时显示余弦</label>
         <span class="vreadout" data-role="readout"></span>
@@ -124,6 +125,7 @@
         <label>b <input type="range" min="-6" max="6" step="0.1" value="0" data-p="b"><b data-r="b">0</b></label>
         <label>c <input type="range" min="-6" max="6" step="0.1" value="-2" data-p="c"><b data-r="c">-2</b></label>
         <button class="vbtn" data-act="reset">重置</button>
+        <button class="vbtn" data-fs title="全屏查看（含控件）">⛶ 全屏</button>
       </div>
       <div class="viz-canvas" data-role="stage"></div>
       <div class="viz-readout" data-role="info"></div>`;
@@ -160,12 +162,14 @@
       container.querySelector('[data-r=c]').textContent = fmt(c);
 
       let d = '';
+      let pen = false;
       for (let x = -8; x <= 8.0001; x += 0.05) {
         const y = a * x * x + b * x + c;
-        if (y < -12 || y > 12) { d += ' M'; continue; }
-        d += (d.endsWith('M') ? '' : ' L') + toX(x).toFixed(1) + ' ' + toY(y).toFixed(1);
+        if (y < -12 || y > 12) { pen = false; continue; }   // 超出视野，抬笔换行
+        d += (pen ? 'L' : 'M') + toX(x).toFixed(1) + ' ' + toY(y).toFixed(1) + ' ';
+        pen = true;
       }
-      curve.setAttribute('d', d.replace(/M\s*$/, ''));
+      curve.setAttribute('d', d.trim());
 
       const xv = a !== 0 ? -b / (2 * a) : 0;
       const yv = a * xv * xv + b * xv + c;
@@ -203,6 +207,7 @@
         <button class="vbtn vsel" data-type="hyperbola">双曲线</button>
         <button class="vbtn vsel" data-type="parabola">抛物线</button>
         <button class="vbtn" data-act="play">▶ 播放</button>
+        <button class="vbtn" data-fs title="全屏查看（含控件）">⛶ 全屏</button>
         <span class="vreadout" data-role="readout"></span>
       </div>
       <div class="viz-canvas" data-role="stage"></div>
@@ -343,6 +348,139 @@
     container.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => setType(b.dataset.type)));
     container.querySelector('[data-act=play]').addEventListener('click', play);
     setType('ellipse');
+  };
+
+  // ============ 4. 三角函数图象 y = A·sin(ωx+φ)+k ============
+  W.trig = function (container) {
+    container.innerHTML = `
+      <div class="viz-toolbar">
+        <label>振幅 A <input type="range" min="0.5" max="3" step="0.1" value="1" data-p="A"><b data-r="A">1</b></label>
+        <label>角频率 ω <input type="range" min="0.5" max="3" step="0.1" value="1" data-p="w"><b data-r="w">1</b></label>
+        <label>初相 φ <input type="range" min="-3.14" max="3.14" step="0.05" value="0" data-p="p"><b data-r="p">0</b></label>
+        <label>平移 k <input type="range" min="-2" max="2" step="0.1" value="0" data-p="k"><b data-r="k">0</b></label>
+        <label class="vchk"><input type="checkbox" data-act="ref" checked> 显示 y=sin x 参考</label>
+        <button class="vbtn" data-act="reset">重置</button>
+        <button class="vbtn" data-fs title="全屏查看（含控件）">⛶ 全屏</button>
+      </div>
+      <div class="viz-canvas" data-role="stage"></div>
+      <div class="viz-readout" data-role="info"></div>
+      <p class="viz-tip">拖动四个滑块，观察振幅 A（波的"高矮"）、角频率 ω（决定周期 T=2π/ω，即"疏密"）、初相 φ（左右平移）、平移 k（上下平移）。橙色高亮段是一个完整周期，虚线标出振幅带与相位偏移。</p>`;
+
+    const stage = container.querySelector('[data-role=stage]');
+    const info = container.querySelector('[data-role=info]');
+    const X0 = 372, Y0 = 210, SX = 44, SY = 34;
+    const xMin = -2 * Math.PI, xMax = 3 * Math.PI;
+    const toX = x => X0 + x * SX, toY = y => Y0 - y * SY;
+    const piLabel = x => {
+      const n = Math.round(x / (Math.PI / 2));
+      if (!n) return '0';
+      const sign = n < 0 ? '−' : '';
+      const a = Math.abs(n);
+      return a % 2 === 0 ? sign + (a / 2 === 1 ? 'π' : (a / 2) + 'π') : sign + a + 'π/2';
+    };
+
+    const svg = el('svg', { viewBox: '0 0 800 420', class: 'viz-svg' });
+    stage.appendChild(svg);
+
+    // 网格 + π 刻度
+    for (let k = -4; k <= 6; k++) {
+      const x = k * Math.PI / 2;
+      if (x < xMin - 1e-6 || x > xMax + 1e-6) continue;
+      const gx = toX(x);
+      svg.appendChild(el('line', { x1: gx, y1: 0, x2: gx, y2: 420, class: 't-grid' }));
+      const t = el('text', { x: gx, y: Y0 + 16, 'text-anchor': 'middle', class: 't-axlabel' });
+      t.textContent = piLabel(x);
+      svg.appendChild(t);
+    }
+    svg.appendChild(el('line', { x1: toX(xMin), y1: Y0, x2: toX(xMax), y2: Y0, class: 't-axis' }));
+    svg.appendChild(el('line', { x1: X0, y1: 0, x2: X0, y2: 420, class: 't-axis' }));
+    const tY = el('text', { x: X0 - 8, y: 14, 'text-anchor': 'end', class: 't-axlabel' }); tY.textContent = 'y'; svg.appendChild(tY);
+
+    const refPath = el('path', { class: 't-ref' });
+    const mainPath = el('path', { class: 't-curve' });
+    const periodPath = el('path', { class: 't-period' });
+    const ampTop = el('line', { class: 't-amp' });
+    const ampBot = el('line', { class: 't-amp' });
+    const phLine = el('line', { class: 't-phase' });
+    const peak = el('circle', { r: 5, class: 't-peak' });
+    const trough = el('circle', { r: 5, class: 't-trough' });
+    const lblA = el('text', { class: 't-lbl' });
+    const lblT = el('text', { class: 't-lbl' });
+    svg.append(refPath, mainPath, ampTop, ampBot, phLine, periodPath, peak, trough, lblA, lblT);
+
+    function buildPath(fn, xa, xb, step) {
+      let d = '', pen = false;
+      for (let x = xa; x <= xb + 1e-9; x += step) {
+        const y = fn(x);
+        if (y < -6 || y > 6) { pen = false; continue; }
+        d += (pen ? 'L' : 'M') + toX(x).toFixed(1) + ' ' + toY(y).toFixed(1) + ' ';
+        pen = true;
+      }
+      return d.trim();
+    }
+
+    let showRef = true;
+
+    function update() {
+      const A = +container.querySelector('[data-p=A]').value;
+      const w = +container.querySelector('[data-p=w]').value;
+      const p = +container.querySelector('[data-p=p]').value;
+      const k = +container.querySelector('[data-p=k]').value;
+      container.querySelector('[data-r=A]').textContent = fmt(A);
+      container.querySelector('[data-r=w]').textContent = fmt(w);
+      container.querySelector('[data-r=p]').textContent = fmt(p);
+      container.querySelector('[data-r=k]').textContent = fmt(k);
+
+      const f = x => A * Math.sin(w * x + p) + k;
+      mainPath.setAttribute('d', buildPath(f, xMin, xMax, 0.02));
+      refPath.style.display = showRef ? '' : 'none';
+      if (showRef) refPath.setAttribute('d', buildPath(x => Math.sin(x), xMin, xMax, 0.03));
+
+      // 振幅带
+      ampTop.setAttribute('x1', toX(xMin)); ampTop.setAttribute('y1', toY(k + A));
+      ampTop.setAttribute('x2', toX(xMax)); ampTop.setAttribute('y2', toY(k + A));
+      ampBot.setAttribute('x1', toX(xMin)); ampBot.setAttribute('y1', toY(k - A));
+      ampBot.setAttribute('x2', toX(xMax)); ampBot.setAttribute('y2', toY(k - A));
+      lblA.setAttribute('x', toX(xMin) + 6); lblA.setAttribute('y', toY(k + A) - 6);
+      lblA.textContent = '振幅 A=' + fmt(A);
+
+      // 一个完整周期（从 sin=0 递增处起）
+      const T = 2 * Math.PI / w;
+      let x0 = -p / w;
+      while (x0 + T < xMin) x0 += T;
+      while (x0 > xMin + 1e-6) x0 -= T;
+      const ps = Math.max(x0, xMin), pe = Math.min(x0 + T, xMax);
+      periodPath.setAttribute('d', buildPath(f, ps, pe, 0.02));
+      lblT.setAttribute('x', toX((ps + pe) / 2)); lblT.setAttribute('y', Y0 + 32);
+      lblT.textContent = '周期 T=2π/ω=' + fmt(T);
+
+      // 相位偏移线（周期起点）
+      phLine.setAttribute('x1', toX(x0)); phLine.setAttribute('y1', 0);
+      phLine.setAttribute('x2', toX(x0)); phLine.setAttribute('y2', 420);
+      phLine.style.display = (x0 >= xMin && x0 <= xMax) ? '' : 'none';
+
+      // 峰值 / 谷值
+      const xp = x0 + (Math.PI / 2) / w, xt = x0 + (3 * Math.PI / 2) / w;
+      if (xp >= xMin && xp <= xMax) { peak.style.display = ''; peak.setAttribute('cx', toX(xp)); peak.setAttribute('cy', toY(k + A)); }
+      else peak.style.display = 'none';
+      if (xt >= xMin && xt <= xMax) { trough.style.display = ''; trough.setAttribute('cx', toX(xt)); trough.setAttribute('cy', toY(k - A)); }
+      else trough.style.display = 'none';
+
+      const phShift = -p / w;
+      info.innerHTML = `y = <b>${fmt(A)}</b>·sin(<b>${fmt(w)}</b>x ${p >= 0 ? '+' : '−'} ${fmt(Math.abs(p))}) ${k >= 0 ? '+' : '−'} <b>${fmt(Math.abs(k))}</b>`
+        + ` ｜ 周期 T=<b>${fmt(T)}</b> ｜ 相位偏移 <b>${fmt(phShift)}</b> ｜ 最大值 <b>${fmt(k + A)}</b>，最小值 <b>${fmt(k - A)}</b>`;
+    }
+
+    container.querySelectorAll('input[data-p]').forEach(inp => inp.addEventListener('input', update));
+    container.querySelector('[data-act=ref]').addEventListener('change', e => { showRef = e.target.checked; update(); });
+    container.querySelector('[data-act=reset]').addEventListener('click', () => {
+      container.querySelector('[data-p=A]').value = 1;
+      container.querySelector('[data-p=w]').value = 1;
+      container.querySelector('[data-p=p]').value = 0;
+      container.querySelector('[data-p=k]').value = 0;
+      container.querySelector('[data-act=ref]').checked = true; showRef = true; update();
+    });
+    update();
   };
 
   window.VizWidgets = W;

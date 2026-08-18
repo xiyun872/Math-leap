@@ -317,6 +317,31 @@ body{
 .c-focus{fill:var(--danger)}
 .c-point{fill:var(--accent);stroke:#fff;stroke-width:1.5}
 .c-directrix{stroke:var(--danger);stroke-width:1.3;stroke-dasharray:6 5;opacity:.8}
+/* 三角函数图象 */
+.t-grid{stroke:var(--border);stroke-width:1}
+.t-axis{stroke:var(--muted);stroke-width:1.4}
+.t-axlabel{fill:var(--muted);font-size:11px;font-family:var(--mono)}
+.t-ref{fill:none;stroke:var(--faint);stroke-width:1.6;opacity:.55}
+.t-curve{fill:none;stroke:var(--accent);stroke-width:2.6}
+.t-period{fill:none;stroke:var(--accent-2);stroke-width:3.4;opacity:.9}
+.t-amp{stroke:var(--accent-2);stroke-width:1.2;stroke-dasharray:5 4;opacity:.7}
+.t-phase{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:3 4;opacity:.7}
+.t-peak{fill:var(--accent);stroke:#fff;stroke-width:1.5}
+.t-trough{fill:var(--danger);stroke:#fff;stroke-width:1.5}
+.t-lbl{fill:var(--accent-2);font-size:11px;font-family:var(--mono)}
+
+/* 可视化全屏 */
+.viz-widget:fullscreen,.viz-widget:-webkit-full-screen{
+  background:var(--bg);
+  width:100vw;height:100vh;
+  padding:22px;box-sizing:border-box;
+  overflow:auto;
+  display:flex;flex-direction:column;gap:12px;
+}
+.viz-widget:fullscreen .viz-toolbar,.viz-widget:-webkit-full-screen .viz-toolbar{font-size:15px;position:sticky;top:0;background:var(--bg);padding-bottom:6px;z-index:2}
+.viz-widget:fullscreen .vrange,.viz-widget:-webkit-full-screen .vrange{width:200px}
+.viz-widget:fullscreen .viz-svg,.viz-widget:-webkit-full-screen .viz-svg{width:100%;height:auto;min-width:0;max-height:82vh}
+.viz-widget:fullscreen .viz-tip,.viz-widget:-webkit-full-screen .viz-tip{font-size:14px}
 
 /* ---------- 超级题库 ---------- */
 .bank-bar{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}

@@ -139,6 +139,19 @@
         try { window.VizWidgets[w](el); }
         catch (e) { el.innerHTML = '<div class="note">可视化组件加载失败：' + esc(e.message) + '</div>'; }
       }
+      // 全屏：把整个 widget（含工具栏控件）放大
+      el.querySelectorAll('[data-fs]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+          if (!fsEl) {
+            const fn = el.requestFullscreen || el.webkitRequestFullscreen || function () {};
+            try { fn.call(el); } catch (e) {}
+          } else {
+            const ex = document.exitFullscreen || document.webkitExitFullscreen;
+            if (ex) ex.call(document);
+          }
+        });
+      });
     });
   }
 
@@ -653,6 +666,15 @@
   function closeModal() { mask.classList.remove('open'); mask.setAttribute('aria-hidden', 'true'); }
   $('#modalClose').addEventListener('click', closeModal);
   mask.addEventListener('click', e => { if (e.target === mask) closeModal(); });
+
+  // 全屏状态变化：同步"全屏/退出"按钮文案
+  const onFsChange = () => {
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fs) { const b = fs.querySelector('[data-fs]'); if (b) b.textContent = '⛶ 退出'; }
+    else { document.querySelectorAll('.viz-widget [data-fs]').forEach(b => b.textContent = '⛶ 全屏'); }
+  };
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
 
   // 错题本内部交互（浮层在 #content 之外，需单独委托）
   $('#modalBody').addEventListener('click', e => {

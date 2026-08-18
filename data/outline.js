@@ -35,6 +35,7 @@ window.OUTLINE = {
   viz: [
     { id:'viz-unit-circle', title:'单位圆与三角函数', tag:'可视化 · 单位圆生成正弦' },
     { id:'viz-quadratic',  title:'二次函数图象变换', tag:'可视化 · a/b/c 滑块' },
+    { id:'viz-trig',       title:'三角函数图象变换', tag:'可视化 · y=A·sin(ωx+φ)+k' },
     { id:'viz-conic',      title:'圆锥曲线定义动画', tag:'可视化 · 定义生成轨迹' }
   ]
 };
