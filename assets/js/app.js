@@ -411,6 +411,7 @@
           <div class="ms-item"><b>${mistakes.length}</b><span>总错题</span></div>
           <div class="ms-item due"><b>${dueCount}</b><span>待复习</span></div>
           <div class="ms-item"><b>${chapters.length}</b><span>涉及章节</span></div>
+          <button class="btn-soft mf-export" id="mfExport">⬇ 导出 Markdown</button>
         </div>
         <div class="mistake-filters">
           <select id="mfChap" class="bank-sel"><option value="">全部章节</option>${chapters.map(c => `<option>${esc(c)}</option>`).join('')}</select>
@@ -473,6 +474,37 @@
     $('#mfCause').addEventListener('change', renderTree);
     $('#mfLv').addEventListener('change', renderTree);
     $('#mfDue').addEventListener('change', renderTree);
+    $('#mfExport').addEventListener('click', () => exportMistakes(mistakes, now));
+  }
+
+  function downloadText(name, text) {
+    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 100);
+  }
+
+  function exportMistakes(list, now) {
+    if (!list.length) { alert('暂无错题可导出'); return; }
+    const escMd = s => (s || '').replace(/([\\`*_#>\-\[\]])/g, '\\$1').replace(/\n+/g, ' ');
+    const groups = {};
+    list.forEach(m => { const c = m.secTitle || '未分类章节'; (groups[c] = groups[c] || []).push(m); });
+    let md = '# 错题本导出\n\n> 导出时间：' + new Date().toLocaleString('zh-CN') + '\n> 共 ' + list.length + ' 道错题\n\n';
+    Object.keys(groups).sort().forEach(chap => {
+      md += '## ' + escMd(chap) + '\n\n';
+      groups[chap].forEach(m => {
+        const lv = m.level ? '【' + m.level + '】' : '';
+        const tp = m.topic ? '（' + m.topic + '）' : '';
+        const cs = m.cause ? ' · 错因：' + m.cause : '';
+        const ivl = (m.rep ? ' · 已复习' + m.rep + '次' : '') + (m.ivl ? ' · 下次间隔' + m.ivl + '天' : '');
+        md += '- ' + lv + tp + ' ' + escMd(m.q) + '\n';
+        md += '  - 正解：' + escMd(m.ans) + cs + ivl + '\n';
+      });
+      md += '\n';
+    });
+    downloadText('错题本_' + new Date().toISOString().slice(0, 10) + '.md', md);
   }
 
   function renderProgress() {
@@ -603,10 +635,32 @@
     const u = urls[kind]; if (u) window.open(u, '_blank', 'noopener');
   }
 
+  function canonTopic(t) {
+    if (!t) return '';
+    const rules = [
+      [/椭圆/, '椭圆'],
+      [/双曲线/, '双曲线'],
+      [/抛物线/, '抛物线'],
+      [/向量|共线|数量积|模长|基底|投影|平行四边|几何意义|线性运算|夹角|阿波罗尼斯|坐标条件/, '平面向量'],
+      [/三角|正弦|余弦|诱导|辅助角|解三角形|图象变换|五点法|由图象求解析|Asin|参数读取|周期/, '三角函数与解三角形'],
+      [/函数|单调|奇偶|对称|分段|定义域|值域|零点|周期性/, '函数性质'],
+      [/指数|对数|幂|方程|比大小/, '指数与对数'],
+      [/线面|二面角|异面|法向量|点到平面|正四面体|截面|外接球|内切球|三视图|体积|表面积|面面|线面垂直|对棱|线线/, '立体几何'],
+      [/集合|子集|交并补|元素/, '集合'],
+      [/不等式|不等关系|线性规划/, '不等式'],
+      [/复数|实部|虚部|共轭/, '复数'],
+      [/统计|概率|古典|分布|期望|方差|抽样|回归/, '统计与概率'],
+      [/圆锥|焦点|离心率|渐近线|准线|弦|轨迹|焦距/, '圆锥曲线']
+    ];
+    for (const [re, label] of rules) if (re.test(t)) return label;
+    return t;
+  }
+
   function renderBank() {
     const bank = buildBank();
+    bank.forEach(b => { b._canon = canonTopic(b.topic); });
     const chapters = Array.from(new Set(bank.map(b => b.chap))).sort();
-    const topics = Array.from(new Set(bank.filter(b => b.topic).map(b => b.topic))).sort();
+    const topics = Array.from(new Set(bank.map(b => b._canon).filter(Boolean))).sort();
     const lvClass = { '基础': 'lv-base', '拔高': 'lv-mid', '压轴': 'lv-hard' };
     const motherCount = bank.filter(b => b.isMother).length;
     content.innerHTML = `
@@ -651,7 +705,7 @@
       const onlyMother = $('#bankMother').checked;
       let list = bank.filter(b => {
         if (chap && b.chap !== chap) return false;
-        if (selTopic.size && !selTopic.has(b.topic)) return false; // 知识点：多选 OR
+        if (selTopic.size && !selTopic.has(b._canon)) return false; // 知识点：多选 OR（归一化类目）
         if (selLv.size && !selLv.has(b.level)) return false;       // 难度：多选 OR
         if (onlyMother && !b.isMother) return false;
         if (kw) {
