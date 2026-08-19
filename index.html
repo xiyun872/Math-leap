@@ -15,6 +15,25 @@
     background:#fff;
     letter-spacing:.3px;
   }
+  .auth-btn{
+    margin-left:8px;padding:6px 12px;border:1px solid rgba(125,135,155,.4);
+    background:transparent;color:inherit;border-radius:8px;cursor:pointer;font-size:13px;
+  }
+  .auth-gate{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(20,24,33,.92);}
+  .auth-gate[hidden]{display:none;}
+  .auth-card{width:320px;max-width:90vw;background:#fff;border-radius:14px;padding:24px;box-shadow:0 10px 40px rgba(0,0,0,.3);color:#1a2030;}
+  .auth-logo{font-size:20px;font-weight:700;text-align:center;}
+  .auth-sub{font-size:12px;color:#8a93a6;text-align:center;margin:4px 0 14px;}
+  .auth-tabs{display:flex;gap:8px;margin-bottom:12px;}
+  .auth-tab{flex:1;padding:8px;border:none;background:#eef1f6;border-radius:8px;cursor:pointer;font-size:14px;color:#5a6377;}
+  .auth-tab.active{background:#3b6ef0;color:#fff;}
+  .auth-card input{width:100%;box-sizing:border-box;padding:10px;margin-bottom:10px;border:1px solid #d8dde6;border-radius:8px;font-size:14px;}
+  .auth-submit{width:100%;padding:10px;border:none;border-radius:8px;background:#3b6ef0;color:#fff;font-size:15px;cursor:pointer;}
+  .auth-submit:disabled{opacity:.6;}
+  .auth-msg{font-size:12px;color:#d8453b;min-height:16px;margin:6px 0;}
+  .auth-msg.ok{color:#2e9e5b;}
+  .auth-hint{font-size:11px;color:#aab2c0;text-align:center;margin-top:8px;}
+  .feedback-fab{position:fixed;right:18px;bottom:18px;z-index:900;padding:10px 16px;border:none;border-radius:20px;background:#3b6ef0;color:#fff;font-size:14px;cursor:pointer;box-shadow:0 4px 14px rgba(59,110,240,.4);}
 </style>
 </head>
 <body>
@@ -36,6 +55,7 @@
       <a href="#/progress" data-route="progress">进度</a>
     </nav>
     <button class="agent-fab" id="agentFab" title="问布布 / FAQ">？</button>
+    <button class="auth-btn" id="authBtn">登录</button>
   </header>
 
   <div class="layout">
@@ -122,6 +142,12 @@
 <script src="assets/js/viz.js"></script>
 <script src="assets/js/version.js"></script>
 <script src="assets/js/footer.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/cloud-sync.js"></script>
+<script src="assets/js/feedback.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

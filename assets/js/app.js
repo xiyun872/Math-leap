@@ -6,7 +6,7 @@
   const LS_PROG = 'mathhub_progress';
   const LS_MIST = 'mathhub_mistakes';
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
-  const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const save = (k, v) => { localStorage.setItem(k, JSON.stringify(v)); if (window.__onSave) { try { window.__onSave(k, v); } catch (e) {} } };
   let progress = load(LS_PROG, {});
   let mistakes = load(LS_MIST, []).map(m => Object.assign({ cause: '未分类', rep: 0, ivl: 0, due: m.ts || Date.now() }, m));
 
@@ -542,7 +542,7 @@
       <div class="progress-row" style="font-weight:600"><span>总体正确率</span><div class="bar"><i style="width:${overall}%"></i></div><span>${totalQ ? totalC + '/' + totalQ + ' (' + overall + '%)' : '—'}</span></div>
       <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
       ${rows || '<div class="empty">还没有学习记录，去刷几道题吧。</div>'}
-      <div class="note" style="margin-top:16px">进度仅保存在本机浏览器（localStorage），换设备需手动迁移，不会上传。</div>`;
+      <div class="note" style="margin-top:16px">登录后进度与错题自动云端同步（按账号隔离）；未登录时仅存本机浏览器。</div>`;
     openModal('学习进度', html);
   }
 
@@ -881,6 +881,14 @@
 
   // ---------- 启动 ----------
   if (window.mermaid) window.mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'loose' });
+
+  // 供云端同步桥调用：重新从 localStorage 载入进度/错题并刷新视图
+  window.__reloadFromLS = function () {
+    progress = load(LS_PROG, {});
+    mistakes = load(LS_MIST, []).map(m => Object.assign({ cause: '未分类', rep: 0, ivl: 0, due: m.ts || Date.now() }, m));
+  };
+  window.__rerender = router;
+
   window.addEventListener('hashchange', router);
   router();
 })();
