@@ -348,11 +348,19 @@ body{
 .bank-input{flex:1;min-width:220px;padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;outline:none}
 .bank-input:focus{border-color:var(--accent)}
 .bank-sel{padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px}
+.bank-caps{display:flex;flex-direction:column;gap:8px;margin:2px 0 12px}
+.cap-row{display:flex;gap:10px;align-items:flex-start}
+.cap-label{font-size:12px;color:var(--muted);flex:0 0 44px;padding-top:6px;font-weight:600}
+.cap-group{display:flex;flex-wrap:wrap;gap:7px}
+.cap{font-size:12px;padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;transition:all .15s}
+.cap:hover{border-color:var(--accent);color:var(--text)}
+.cap.on{background:var(--accent);color:#1a1206;border-color:var(--accent);font-weight:600}
 .bank-net{font-size:13px;color:var(--muted);margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bank-net .btn-soft{padding:5px 12px;font-size:12px}
 .bank-count{font-size:13px;color:var(--muted);margin:6px 0 10px}
 .bank-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
 .bank-card{border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--surface)}
+.bank-card.mother{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:linear-gradient(180deg,rgba(255,196,84,.07),var(--surface) 40%)}
 .bk-top{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 .bk-type{font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--accent);border:1px solid var(--faint);border-radius:6px;padding:1px 7px}
 .bk-chap{font-size:12px;color:var(--muted);margin-left:auto}

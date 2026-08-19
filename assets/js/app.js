@@ -567,7 +567,28 @@
     };
     add(window.SECTIONS, '复习/预习');
     add(window.SPECIALS, '专项');
-    return bank;
+    (window.BANK || []).forEach(b => bank.push(b));
+    // 题目去重：按「章节+归一化题干」指纹去重，母题优先保留
+    const norm = s => (s || '').toLowerCase().replace(/[\s\-—–_.，。、（）()]/g, '').replace(/[₀₁₂₃₄₅₆₇₈₉0-9]/g, '#');
+    const seen = new Map();
+    const deduped = [];
+    let dupCount = 0;
+    bank.forEach(b => {
+      const key = (b.chap || '') + '|' + norm(b.q);
+      if (seen.has(key)) {
+        dupCount++;
+        const prev = seen.get(key);
+        if (b.isMother && !prev.isMother) { // 用母题版本替换非母题
+          const idx = deduped.indexOf(prev);
+          if (idx >= 0) deduped[idx] = b;
+          seen.set(key, b);
+        }
+        return;
+      }
+      seen.set(key, b);
+      deduped.push(b);
+    });
+    return deduped;
   }
 
   function openNet(kind) {
@@ -597,9 +618,11 @@
       <div class="bank-bar">
         <input id="bankSearch" class="bank-input" placeholder="搜索关键词（题干 / 考点 / 出处，如：零点、离心率、五三）…" />
         <select id="bankChap" class="bank-sel"><option value="">全部章节</option>${chapters.map(c => `<option>${esc(c)}</option>`).join('')}</select>
-        <select id="bankTopic" class="bank-sel"><option value="">全部知识点</option>${topics.map(c => `<option>${esc(c)}</option>`).join('')}</select>
-        <select id="bankLv" class="bank-sel"><option value="">全部难度</option><option value="基础">基础</option><option value="拔高">拔高</option><option value="压轴">压轴</option></select>
         <label class="mf-label"><input type="checkbox" id="bankMother"> 仅看母题</label>
+      </div>
+      <div class="bank-caps">
+        <div class="cap-row"><span class="cap-label">知识点</span><div class="cap-group" id="capTopic">${topics.map(t => `<button class="cap" data-cap="topic" data-val="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+        <div class="cap-row"><span class="cap-label">难度</span><div class="cap-group" id="capLv">${['基础','拔高','压轴'].map(t => `<button class="cap" data-cap="lv" data-val="${t}">${t}</button>`).join('')}</div></div>
       </div>
       <div class="bank-net">
         联网搜索当前关键词：
@@ -611,16 +634,15 @@
       <div id="bankResults" class="bank-results"></div>`;
 
     const results = $('#bankResults');
+    const selTopic = new Set(), selLv = new Set();
     function renderResults() {
       const kw = ($('#bankSearch').value || '').trim().toLowerCase();
       const chap = $('#bankChap').value;
-      const topic = $('#bankTopic').value;
-      const lv = $('#bankLv').value;
       const onlyMother = $('#bankMother').checked;
       let list = bank.filter(b => {
         if (chap && b.chap !== chap) return false;
-        if (topic && b.topic !== topic) return false;
-        if (lv && b.level !== lv) return false;
+        if (selTopic.size && !selTopic.has(b.topic)) return false; // 知识点：多选 OR
+        if (selLv.size && !selLv.has(b.level)) return false;       // 难度：多选 OR
         if (onlyMother && !b.isMother) return false;
         if (kw) {
           const hay = [b.q, b.hint, b.answer, b.explain, b.topic, b.source, (b.tags || []).join(' ')].join(' ').toLowerCase();
@@ -639,7 +661,7 @@
         const ans = b.type === '例题'
           ? `<p class="hint"><b>提示：</b>${esc(b.hint)}</p>${b.steps.map(s => `<div class="step">${esc(s)}</div>`).join('')}<p class="ans">答案：${esc(b.answer)}</p>`
           : `<div class="opts">${b.opts.map((o, oi) => `<div class="opt ${oi === b.ansIdx ? 'correct' : ''}"><span class="mk">${'ABCD'[oi]}</span><span>${esc(o)}</span></div>`).join('')}</div><p class="exp"><b>解析：</b>${esc(b.explain)}</p>`;
-        return `<div class="bank-card">
+        return `<div class="bank-card ${b.isMother ? 'mother' : ''}">
           <div class="bk-top"><span class="bk-type">${b.type}</span>${motherBadge}${lvBadge}<span class="bk-chap">${esc(b.chap)}</span></div>
           <div class="bk-q">${esc(b.q)}</div>
           <div class="bk-meta">${topicBadge}${tags}${b.source ? '<span class="bk-source">出处：' + esc(b.source) + '</span>' : ''}</div>
@@ -651,9 +673,14 @@
     renderResults();
     $('#bankSearch').addEventListener('input', renderResults);
     $('#bankChap').addEventListener('change', renderResults);
-    $('#bankTopic').addEventListener('change', renderResults);
-    $('#bankLv').addEventListener('change', renderResults);
     $('#bankMother').addEventListener('change', renderResults);
+    content.querySelectorAll('.cap').forEach(btn => btn.addEventListener('click', () => {
+      const grp = btn.dataset.cap, val = btn.dataset.val;
+      const store = grp === 'topic' ? selTopic : selLv;
+      if (store.has(val)) { store.delete(val); btn.classList.remove('on'); }
+      else { store.add(val); btn.classList.add('on'); }
+      renderResults();
+    }));
   }
 
   // ---------- 浮层 ----------
