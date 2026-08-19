@@ -631,6 +631,16 @@
         <button class="btn-soft" data-act="net" data-net="zxxk">学科网</button>
         <button class="btn-soft" data-act="net" data-net="gaokao">高考真题</button>
       </div>
+      <div class="bank-legend">
+        难度梯度 ·
+        <span class="lv lv-base">基础</span> 单一知识点 · 直接套用公式（1–2 步）
+        <span class="sep">｜</span>
+        <span class="lv lv-mid">拔高</span> 多步综合 · 需建系/选方法（2–4 步）
+        <span class="sep">｜</span>
+        <span class="lv lv-hard">压轴</span> 真考难度 · 证明/最值/定值
+        <span class="sep">｜</span>
+        <span class="bk-mother">母题</span> 代表性核心题（建议优先刷）
+      </div>
       <div id="bankResults" class="bank-results"></div>`;
 
     const results = $('#bankResults');
