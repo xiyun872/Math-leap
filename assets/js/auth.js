@@ -60,12 +60,27 @@
       btn.onclick = function () { window.auth.signOut(); };
     }
   }
+  // 注入「设置」入口：PC 端注入 .topnav 文字链接；手机端（.topnav 隐藏）注入顶栏右侧图标按钮。
+  // 同一函数两端同步，后续加入口只改这里，不会分裂。
   function injectSettingsNav() {
+    // PC：.topnav 文字链接
     var nav = document.querySelector('.topnav');
-    if (!nav || document.getElementById('settingsNav')) return;
-    var a = document.createElement('a');
-    a.href = '#/settings'; a.id = 'settingsNav'; a.dataset.route = 'settings'; a.textContent = '设置';
-    nav.appendChild(a);
+    if (nav && !document.getElementById('settingsNav')) {
+      var a = document.createElement('a');
+      a.href = '#/settings'; a.id = 'settingsNav'; a.dataset.route = 'settings'; a.textContent = '设置';
+      nav.appendChild(a);
+    }
+    // 手机/通用：顶栏右侧账号区旁注入 ⚙️ 图标按钮（始终存在，确保移动端可达）
+    var authBtn = document.getElementById('authBtn');
+    if (authBtn && !document.getElementById('settingsIconBtn')) {
+      var ib = document.createElement('button');
+      ib.id = 'settingsIconBtn';
+      ib.className = 'settings-icon-btn';
+      ib.title = '设置';
+      ib.textContent = '⚙';
+      ib.onclick = function () { location.hash = '#/settings'; };
+      authBtn.parentNode.insertBefore(ib, authBtn);
+    }
   }
   function onAuthed() {
     showGate(false);

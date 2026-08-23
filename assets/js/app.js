@@ -861,6 +861,10 @@
     else if (a === 'bank') { renderBank(); setActive('bank'); }
     else if (a === 'settings') { if (window.renderSettings) window.renderSettings(); setActive('settings'); }
     else { renderHome(); setActive(null); }
+    // 已登录用户进入网站时，检查是否有未读新公告并弹窗
+    if (window.maybeShowAnnouncements && sb.auth && typeof sb.auth.getUser === 'function') {
+      sb.auth.getUser().then(function (r) { if (r.data && r.data.user) window.maybeShowAnnouncements(); });
+    }
     window.scrollTo(0, 0);
     // 移动端点击后收起侧栏
     $('#sidebar').classList.remove('open');
