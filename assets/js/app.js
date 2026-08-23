@@ -849,6 +849,7 @@
     else if (a === 'mistakes') { renderMistakes(); setActive('mistakes'); }
     else if (a === 'progress') { renderProgress(); setActive('progress'); }
     else if (a === 'bank') { renderBank(); setActive('bank'); }
+    else if (a === 'admin') { if (window.renderAdmin) window.renderAdmin(); setActive('admin'); }
     else { renderHome(); setActive(null); }
     window.scrollTo(0, 0);
     // 移动端点击后收起侧栏

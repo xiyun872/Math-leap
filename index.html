@@ -34,6 +34,51 @@
   .auth-msg.ok{color:#2e9e5b;}
   .auth-hint{font-size:11px;color:#aab2c0;text-align:center;margin-top:8px;}
   .feedback-fab{position:fixed;right:18px;bottom:18px;z-index:900;padding:10px 16px;border:none;border-radius:20px;background:#3b6ef0;color:#fff;font-size:14px;cursor:pointer;box-shadow:0 4px 14px rgba(59,110,240,.4);}
+
+  /* ===== 管理后台 ===== */
+  .admin-shell{max-width:1080px;margin:0 auto;}
+  .admin-tabs{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap;}
+  .admin-tab{padding:8px 16px;border:1px solid var(--border,rgba(125,135,155,.3));background:transparent;color:inherit;border-radius:8px;cursor:pointer;font-size:14px;}
+  .admin-tab.active{background:#3b6ef0;color:#fff;border-color:#3b6ef0;}
+  .admin-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;}
+  .admin-table th,.admin-table td{padding:8px 10px;border-bottom:1px solid var(--border,rgba(125,135,155,.18));text-align:left;vertical-align:top;}
+  .admin-table th{color:#8a93a6;font-weight:600;}
+  .admin-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:8px;}
+  .admin-toolbar input{padding:8px 10px;border:1px solid var(--border,rgba(125,135,155,.3));border-radius:8px;font-size:13px;flex:1;}
+  .ann-editor{margin-bottom:16px;}
+  .ann-editor textarea,.notif-editor input,.notif-editor textarea{width:100%;box-sizing:border-box;padding:10px;margin-bottom:8px;border:1px solid var(--border,rgba(125,135,155,.3));border-radius:8px;font-size:14px;font-family:inherit;}
+  .ann-editor textarea{min-height:80px;resize:vertical;}
+  .notif-editor input{height:40px;}
+  .notif-editor textarea{min-height:60px;resize:vertical;}
+  .btn-primary{padding:9px 18px;border:none;border-radius:8px;background:#3b6ef0;color:#fff;font-size:14px;cursor:pointer;}
+  .btn-primary:disabled{opacity:.6;}
+  .ann-row{border:1px solid var(--border,rgba(125,135,155,.18));border-radius:10px;padding:10px 12px;margin-bottom:10px;}
+  .ann-meta{font-size:12px;color:#8a93a6;margin-bottom:4px;}
+  .ann-content{white-space:pre-wrap;line-height:1.6;}
+  .ann-acts{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;}
+  .ann-acts button{padding:5px 10px;border:1px solid var(--border,rgba(125,135,155,.3));background:transparent;color:inherit;border-radius:6px;cursor:pointer;font-size:12px;}
+  .ann-st.published{color:#2e9e5b;}.ann-st.hidden{color:#c08a1e;}.ann-st.revoked{color:#d8453b;}
+  .notif-row{border-bottom:1px solid var(--border,rgba(125,135,155,.18));padding:10px 0;}
+  .notif-meta{font-size:12px;color:#8a93a6;}
+  .notif-title{font-weight:600;margin:2px 0;}
+  .notif-body{white-space:pre-wrap;color:#5a6377;}
+  .note.err{color:#d8453b;}
+
+  /* ===== 公告：一次性弹窗 + 圆形 FAB ===== */
+  .ann-fab{position:fixed;left:18px;bottom:18px;z-index:905;width:52px;height:52px;border:none;border-radius:50%;background:#3b6ef0;color:#fff;font-size:22px;cursor:pointer;box-shadow:0 4px 16px rgba(59,110,240,.45);display:flex;align-items:center;justify-content:center;}
+  .ann-panel{position:fixed;left:18px;bottom:80px;z-index:905;width:320px;max-width:90vw;max-height:60vh;overflow:auto;background:#fff;color:#1a2030;border:1px solid rgba(125,135,155,.25);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:12px;}
+  .ann-panel[hidden]{display:none;}
+  .ann-panel-head{font-weight:700;font-size:14px;margin-bottom:8px;}
+  .ann-empty{color:#aab2c0;font-size:13px;padding:8px 0;}
+  .ann-panel-list{display:flex;flex-direction:column;gap:10px;}
+  .ann-item{border-bottom:1px solid rgba(125,135,155,.15);padding-bottom:8px;}
+  .ann-item-time{font-size:11px;color:#8a93a6;}
+  .ann-item-content{white-space:pre-wrap;line-height:1.55;margin-top:2px;}
+  .ann-popup-mask{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;background:rgba(20,24,33,.55);}
+  .ann-popup{width:360px;max-width:90vw;background:#fff;color:#1a2030;border-radius:14px;padding:22px;box-shadow:0 14px 50px rgba(0,0,0,.35);}
+  .ann-popup-head{font-size:16px;font-weight:700;margin-bottom:10px;}
+  .ann-popup-body{white-space:pre-wrap;line-height:1.7;max-height:50vh;overflow:auto;margin-bottom:16px;}
+  .ann-popup-ok{width:100%;padding:10px;border:none;border-radius:8px;background:#3b6ef0;color:#fff;font-size:15px;cursor:pointer;}
 </style>
 </head>
 <body>
@@ -148,6 +193,8 @@
 <script src="assets/js/auth.js"></script>
 <script src="assets/js/cloud-sync.js"></script>
 <script src="assets/js/feedback.js"></script>
+<script src="assets/js/admin.js"></script>
+<script src="assets/js/announce.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>
