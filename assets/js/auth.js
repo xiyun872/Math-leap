@@ -60,9 +60,17 @@
       btn.onclick = function () { window.auth.signOut(); };
     }
   }
+  function injectSettingsNav() {
+    var nav = document.querySelector('.topnav');
+    if (!nav || document.getElementById('settingsNav')) return;
+    var a = document.createElement('a');
+    a.href = '#/settings'; a.id = 'settingsNav'; a.dataset.route = 'settings'; a.textContent = '设置';
+    nav.appendChild(a);
+  }
   function onAuthed() {
     showGate(false);
     applyUser();
+    injectSettingsNav();
     fireReady();
   }
 

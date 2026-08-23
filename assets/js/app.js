@@ -850,6 +850,7 @@
     else if (a === 'progress') { renderProgress(); setActive('progress'); }
     else if (a === 'bank') { renderBank(); setActive('bank'); }
     else if (a === 'admin') { if (window.renderAdmin) window.renderAdmin(); setActive('admin'); }
+    else if (a === 'settings') { if (window.renderSettings) window.renderSettings(); setActive('settings'); }
     else { renderHome(); setActive(null); }
     window.scrollTo(0, 0);
     // 移动端点击后收起侧栏

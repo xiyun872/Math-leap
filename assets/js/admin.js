@@ -12,29 +12,42 @@
     });
   }
 
-  // 登录后：封禁自检 + 管理员判定
-  if (window.auth && typeof window.auth.onReady === 'function') {
-    window.auth.onReady(function () {
-      var uid = window.auth.userId();
-      if (!uid) return;
-      sb.from('banned_users').select('user_id').eq('user_id', uid).maybeSingle()
-        .then(function (r) {
-          if (r.error) { console.warn('[admin] 封禁检查失败', r.error); return; }
-          if (r.data) {
-            alert('该账号已被封禁，无法继续使用。如有疑问可联系站点管理员。');
-            window.auth.signOut();
-            return;
+  // 登录后：封禁自检 + 管理员判定（抽成 initAdmin，多处触发以消除时序竞态）
+  function initAdmin() {
+    var uid = window.auth && window.auth.userId();
+    if (!uid) return;
+    sb.from('banned_users').select('user_id').eq('user_id', uid).maybeSingle()
+      .then(function (r) {
+        if (r.error) { console.warn('[admin] 封禁检查失败', r.error); return; }
+        if (r.data) {
+          alert('该账号已被封禁，无法继续使用。如有疑问可联系站点管理员。');
+          window.auth.signOut();
+          return;
+        }
+        return sb.rpc('is_admin').then(function (res) {
+          window.__isAdmin = !!(res && res.data);
+          if (window.__isAdmin) {
+            injectAdminNav();
+            if (typeof window.__loadAnnouncements === 'function') window.__loadAnnouncements();
           }
-          return sb.rpc('is_admin').then(function (res) {
-            window.__isAdmin = !!(res && res.data);
-            if (window.__isAdmin) {
-              injectAdminNav();
-              if (typeof window.__loadAnnouncements === 'function') window.__loadAnnouncements();
-            }
-          });
-        })
-        .catch(function (e) { console.warn('[admin] 初始化失败', e); });
+        });
+      })
+      .catch(function (e) { console.warn('[admin] 初始化失败', e); });
+  }
+
+  if (window.auth && typeof window.auth.onReady === 'function') {
+    window.auth.onReady(initAdmin);
+  }
+  // 多重触发：登录态变化 & 已有会话，确保入口出现（不依赖单一 onReady 时机）
+  if (sb.auth && typeof sb.auth.onAuthStateChange === 'function') {
+    sb.auth.onAuthStateChange(function (event, session) {
+      if (session) setTimeout(initAdmin, 0);
     });
+  }
+  if (sb.auth && typeof sb.auth.getSession === 'function') {
+    sb.auth.getSession().then(function (r) {
+      if (r.data && r.data.session) setTimeout(initAdmin, 0);
+    }).catch(function () {});
   }
 
   function injectAdminNav() {
