@@ -2,6 +2,16 @@
 (function () {
   'use strict';
 
+  // 版本守卫：部署新版本后，自动强刷一次以突破浏览器/微信缓存
+  (function () {
+    try {
+      var LV = localStorage.getItem('hs_math_ver');
+      var CV = window.__APP_VERSION__ || '';
+      if (LV && LV !== CV) { localStorage.setItem('hs_math_ver', CV); location.reload(true); }
+      else { localStorage.setItem('hs_math_ver', CV); }
+    } catch (e) {}
+  })();
+
   // ---------- 状态 ----------
   const LS_PROG = 'mathhub_progress';
   const LS_MIST = 'mathhub_mistakes';
@@ -849,7 +859,6 @@
     else if (a === 'mistakes') { renderMistakes(); setActive('mistakes'); }
     else if (a === 'progress') { renderProgress(); setActive('progress'); }
     else if (a === 'bank') { renderBank(); setActive('bank'); }
-    else if (a === 'admin') { if (window.renderAdmin) window.renderAdmin(); setActive('admin'); }
     else if (a === 'settings') { if (window.renderSettings) window.renderSettings(); setActive('settings'); }
     else { renderHome(); setActive(null); }
     window.scrollTo(0, 0);
